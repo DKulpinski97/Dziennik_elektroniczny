@@ -9,9 +9,10 @@ namespace Dziennik_szkolny.Application.Interfejsy.Uzytkownik
         Task<bool> DodajUzytkownikaAsync(DodajUzytkownikaViewModel model);
         Task<bool> EdytujUzytkownikaAsync(EdytujUzytkownikaViewModel model, bool zmienHaslo);
         Task<bool> EdytujInformacjeUzytkownikaAsync(InformacjeUzytkownik informacjeUzytkownika);
-        Task<bool> DodajRoleUzytkownikowiAsync(LoginUzytkownika uzytkownik, List<string> NazwaRoli);
+        Task<bool> DodajRoleUzytkownikowiAsync(LoginUzytkownika uzytkownik, List<string> idRol);
         Task<bool> DodajInformacjeUzytkownikaAsync(LoginUzytkownika uzytkownik, SzkieletUzytkownikaViewModel model);
         Task<bool> UsunWszystkieRoleUzytkownikowiAsync(string login);
         Task<(bool Stan, string komunikat)> UsunUzytkownika(string idUzytkownika);
+        Task<bool> AktualizujSecurityStampAsync(string idUzytkownika);
     }
 }

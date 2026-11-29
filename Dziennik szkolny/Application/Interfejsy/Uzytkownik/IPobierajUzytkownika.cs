@@ -14,15 +14,14 @@ namespace Dziennik_szkolny.Application.Interfejsy.Uzytkownik
         Task<InformacjeUzytkownik> PobierzInformacjeUzytkownikaPoIdLoginu(string IdUzytkownika);
         Task<(string? imie, string? nazwisko)> PobierzImieINazwiskoPoIdUzytkownikaAsync(string IdUzytkownika);
         Task<LoginUzytkownika> PobierzUzytkownikaPoIDAsync(string IdUzytkownika);
-        Task<List<UzytkownikZRolamiDto>> PobierzUzytkownikowPoRolachAsync(List<string> role);
+        Task<List<UzytkownikZRolamiDto>> PobierzUzytkownikowPoIdRolAsync(List<string> idRol);
+        Task<List<UzytkownikZRolamiDto>> PobierzUzytkownikowPoNazwachRolAsync(List<string> nazwyRoli);
         Task<bool> SprawdzCzyInformacjeUzytkownikaIstniejaPoIdUzytkownikaAsync(string idUzytkownika);
-        Task<string> PobierzEmailUzytkownikaAsync(string idUzytkownika);
         Task<bool> CzyPeselIstniejeAsync(string pesel);
         Task<bool> CzyIstniejeInnyUzytkownikOTymPeseluAsync(string pesel, string idUzytkownika);
         Task<bool> CzyUzytkownikJestOpiekunemAsync(string idUzytkownika);
         Task<bool> CzyUzytkownikProwadziPrzedmiotAsync(string idUzytkownika);
         Task<bool> CzyUzytkownikJestWychowawcaAsync(string idUzytkownika);
         Task<bool> SprawdzCzyJestUzytkownikKtoryPosiadaTylkoTaRoleAsync(string idRoli);
-
     }
 }

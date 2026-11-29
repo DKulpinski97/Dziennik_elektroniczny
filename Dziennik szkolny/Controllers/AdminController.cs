@@ -1,6 +1,7 @@
 ﻿using Dziennik_szkolny.Application.Interfejsy.Role;
 using Dziennik_szkolny.Application.Interfejsy.Uzytkownik;
 using Dziennik_szkolny.Application.Mapery;
+using Dziennik_szkolny.Application.ObiektyTransferuDanych;
 using Dziennik_szkolny.Domain;
 using Dziennik_szkolny.Domain.Entities;
 using Dziennik_szkolny.Domain.reguly;
@@ -44,8 +45,7 @@ namespace Dziennik_szkolny.Controllers
         [Authorize(Roles = NazwyRoli.Admin)]
         public async Task<IActionResult> KontrolerZarzadzajRolami()
         {
-
-            var role = await _pobierajRole.PobierzRole(User);
+            var role = await _pobierajUprawnieniaRoli.PobierzRoleZarzadzanePrzezUzytkownikaAsync(User);
             if (role == null || !role.Any())
             {
                 TempData["TypWiadomosci"] = "info";
@@ -65,7 +65,7 @@ namespace Dziennik_szkolny.Controllers
         [Authorize(Roles = NazwyRoli.Admin)]
         public async Task<IActionResult> ZarzadzajRolami()
         {
-            var role = await _pobierajRole.PobierzRole(User);
+            var role = await _pobierajUprawnieniaRoli.PobierzRoleZarzadzanePrzezUzytkownikaAsync(User);
             if (role == null || !role.Any())
             {
                 TempData["TypWiadomosci"] = "info";
@@ -87,9 +87,8 @@ namespace Dziennik_szkolny.Controllers
                 ViewData["TypWiadomosci"] = "info";
                 ViewData["Wiadomosc"] = OgraniczeniaNazwyRoli.KomunikatBledu;
 
-                var role = await _pobierajRole.PobierzRole(User);
-                var tmp = _roleService.PodzierRoleNaSystemoweIPozostale(User, role);
-                return View("ZarzadzajRolami", tmp.PozostaleRole);
+                var podzieloneRole = await PobierzIPodzielRoleAsync();
+                return View("ZarzadzajRolami", podzieloneRole.PozostaleRole);
             }
             string idZarzadzajacejRoli = await _pobierajRole.PobierzIdRoliPoNazwieAsync(NazwyRoli.Admin);
             var wynik = await _roleService.KontrolaDodawaRoliAsync(idZarzadzajacejRoli, nazwaRoli);
@@ -99,9 +98,8 @@ namespace Dziennik_szkolny.Controllers
                 ViewData["TypWiadomosci"] = "info";
                 ViewData["Wiadomosc"] = wynik.Komunikat;
 
-                var role = await _pobierajRole.PobierzRole(User);
-                var tmp = _roleService.PodzierRoleNaSystemoweIPozostale(User, role);
-                return View("ZarzadzajRolami", tmp.PozostaleRole);
+                var podzieloneRole = await PobierzIPodzielRoleAsync();
+                return View("ZarzadzajRolami", podzieloneRole.PozostaleRole);
             }
 
             TempData["TypWiadomosci"] = "success";
@@ -120,18 +118,16 @@ namespace Dziennik_szkolny.Controllers
                 ViewData["TypWiadomosci"] = "info";
                 ViewData["Wiadomosc"] = "Nie wybrano roli.";
 
-                var role = await _pobierajRole.PobierzRole(User);
-                var tmp = _roleService.PodzierRoleNaSystemoweIPozostale(User, role);
-                return View("ZarzadzajRolami", tmp.PozostaleRole);
+                var podzieloneRole = await PobierzIPodzielRoleAsync();
+                return View("ZarzadzajRolami", podzieloneRole.PozostaleRole);
             }
             var Weryfikacja = await _pobierajUprawnieniaRoli.CzyMozeZarzadzacRolaAsync(User, RoleId);
             if (Weryfikacja.CzyMoze == false)
             {
                 ViewData["TypWiadomosci"] = "danger";
                 ViewData["Wiadomosc"] = Weryfikacja.Komunikat;
-                var role = await _pobierajRole.PobierzRole(User);
-                var tmp = _roleService.PodzierRoleNaSystemoweIPozostale(User, role);
-                return View("ZarzadzajRolami", tmp.PozostaleRole);
+                var podzieloneRole = await PobierzIPodzielRoleAsync();
+                return View("ZarzadzajRolami", podzieloneRole.PozostaleRole);
             }
             var wynik = await _roleService.ZmienNazweRoli(RoleId, NowaNazwaRoli, StaraNazwaRoli);
 
@@ -140,10 +136,9 @@ namespace Dziennik_szkolny.Controllers
                 ViewData["TypWiadomosci"] = "info";
                 ViewData["Wiadomosc"] = wynik.Komunikat;
 
-                var role = await _pobierajRole.PobierzRole(User);
-                var tmp = _roleService.PodzierRoleNaSystemoweIPozostale(User, role);
+                var podzieloneRole = await PobierzIPodzielRoleAsync();
                 ViewBag.RolaId = RoleId;
-                return View("ZarzadzajRolami", tmp.PozostaleRole);
+                return View("ZarzadzajRolami", podzieloneRole.PozostaleRole);
             }
             TempData["TypWiadomosci"] = "success";
             TempData["Wiadomosc"] = wynik.Komunikat;
@@ -162,9 +157,8 @@ namespace Dziennik_szkolny.Controllers
                 ViewData["TypWiadomosci"] = "danger";
                 ViewData["Wiadomosc"] = "Należy wybrać rolę do usunięcia.";
 
-                var role = await _pobierajRole.PobierzRole(User);
-                var tmp = _roleService.PodzierRoleNaSystemoweIPozostale(User, role);
-                return View("ZarzadzajRolami", tmp.PozostaleRole);
+                var podzieloneRole = await PobierzIPodzielRoleAsync();
+                return View("ZarzadzajRolami", podzieloneRole.PozostaleRole);
             }
             string RolaAdminId = await _pobierajRole.PobierzIdRoliPoNazwieAsync(NazwyRoli.Admin);
             var wynik = await _roleService.UsunRole(RoleId, RolaAdminId);
@@ -175,9 +169,8 @@ namespace Dziennik_szkolny.Controllers
                 ViewData["TypWiadomosci"] = "danger";
                 ViewData["Wiadomosc"] = wynik.Komunikat;
 
-                var role = await _pobierajRole.PobierzRole(User);
-                var tmp = _roleService.PodzierRoleNaSystemoweIPozostale(User, role);
-                return View("ZarzadzajRolami", tmp.PozostaleRole);
+                var podzieloneRole = await PobierzIPodzielRoleAsync();
+                return View("ZarzadzajRolami", podzieloneRole.PozostaleRole);
             }
 
             TempData["TypWiadomosci"] = "success";
@@ -195,7 +188,7 @@ namespace Dziennik_szkolny.Controllers
         [Authorize(Roles = NazwyRoli.RolePanelAdministracyjnego)]
         public async Task<IActionResult> DodajUzytkownika()
         {
-            var role = await _pobierajRole.PobierzRole(User);
+            var role = await _pobierajUprawnieniaRoli.PobierzRoleZarzadzanePrzezUzytkownikaAsync(User);
 
             DodajUzytkownikaViewModel dodajUzytkownikaViewModel = _mapowanieUzytkownika.MapujDostepneRoleVievModel(role);
             return View("DodajUzytkownika", dodajUzytkownikaViewModel);
@@ -211,8 +204,7 @@ namespace Dziennik_szkolny.Controllers
             {
                 ViewData["TypWiadomosci"] = "danger";
                 ViewData["Wiadomosc"] = "Przynajmniej jedno pole nie zostało uzupełnione lub zawiera nieprawidłowe informacje.";
-                var role = await _pobierajRole.PobierzRole(User);
-                _mapowanieUzytkownika.MapujDostepneRoleDoIStniejacegoVievModel(dodajUzytkownikaViewModel, role);
+                await UzupelnijDostepneRoleAsync(dodajUzytkownikaViewModel);
                 return View("DodajUzytkownika", dodajUzytkownikaViewModel);
             }
 
@@ -225,14 +217,10 @@ namespace Dziennik_szkolny.Controllers
 
                 return RedirectToAction(nameof(DodajUzytkownika));
             }
-            else
-            {
-                ViewData["TypWiadomosci"] = "info";
-                ViewData["Wiadomosc"] = wynik.Komunikat;
-                var role = await _pobierajRole.PobierzRole(User);
-                _mapowanieUzytkownika.MapujDostepneRoleDoIStniejacegoVievModel(dodajUzytkownikaViewModel, role);
-                return View("DodajUzytkownika", dodajUzytkownikaViewModel);
-            }
+            ViewData["TypWiadomosci"] = "info";
+            ViewData["Wiadomosc"] = wynik.Komunikat;
+            await UzupelnijDostepneRoleAsync(dodajUzytkownikaViewModel);
+            return View("DodajUzytkownika", dodajUzytkownikaViewModel);
         }
 
 
@@ -274,7 +262,6 @@ namespace Dziennik_szkolny.Controllers
                 return brakDostepu;
             }
 
-
             LoginUzytkownika uzytkownik = await _pobierajUzytkownika.PobierzUzytkownikaPoIDAsync(idUzytkownika);
             if (uzytkownik == null)
             {
@@ -291,8 +278,8 @@ namespace Dziennik_szkolny.Controllers
 
                 return RedirectToAction(nameof(ZarzadzajUzytkownikem));
             }
-            var ListaIdRolUzytkownika = await _pobierajRole.PobierzIdRolUzytkownikaAsync(idUzytkownika);
-            var dostempneRole = _mapowanieRoli.MapujRoleNaSelectList(await _pobierajRole.PobierzRole(User));
+            var ListaIdRolUzytkownika = await _pobierajRole.PobierzRoleIdUzytkownikaPoIdUzytkownikaAsync(idUzytkownika);
+            var dostempneRole = _mapowanieRoli.MapujRoleNaSelectList(await _pobierajUprawnieniaRoli.PobierzRoleZarzadzanePrzezUzytkownikaAsync(User));
             var viewModelUzytkownika = _mapowanieUzytkownika.MapujNaUzytkownikaViewModel(informacjeUzytkownik, uzytkownik, ListaIdRolUzytkownika.ToList(), dostempneRole);
             return View("EdytujUzytkownika", viewModelUzytkownika);
         }
@@ -302,78 +289,89 @@ namespace Dziennik_szkolny.Controllers
         [Authorize(Roles = NazwyRoli.RolePanelAdministracyjnego)]
         public async Task<IActionResult> EdytujDaneUzytkownika(EdytujUzytkownikaViewModel edytujUzytkownikaViewModel)
         {
-
             if (edytujUzytkownikaViewModel == null || string.IsNullOrEmpty(edytujUzytkownikaViewModel.IdUzytkownika))
             {
-
                 TempData["TypWiadomosci"] = "info";
                 TempData["Wiadomosc"] = "Błąd podczas próby edycji danych użytkownika.";
+
                 return RedirectToAction(nameof(ZarzadzajUzytkownikem));
             }
+
             var brakDostepu = await CzyMozeZarzadzac(User, edytujUzytkownikaViewModel.IdUzytkownika);
+
             if (brakDostepu != null)
             {
                 return brakDostepu;
             }
+
             if (!ModelState.IsValid)
             {
-
                 ViewData["TypWiadomosci"] = "danger";
                 ViewData["Wiadomosc"] = "Przynajmniej jedno pole nie zostało uzupełnione lub zawiera nieprawidłowe informacje.";
-                edytujUzytkownikaViewModel.DostepneRole = _mapowanieRoli.MapujRoleNaSelectList(await _pobierajRole.PobierzRole(User));
-                edytujUzytkownikaViewModel.WybraneRole = await _pobierajRole.PobierzIdRolUzytkownikaAsync(edytujUzytkownikaViewModel.IdUzytkownika);
+
+                await UzupelnijDostepneRoleAsync(edytujUzytkownikaViewModel);
+
                 return View("EdytujUzytkownika", edytujUzytkownikaViewModel);
             }
-            var obecneRole = await _pobierajRole.PobierzIdRolUzytkownikaAsync(edytujUzytkownikaViewModel.IdUzytkownika);
+
+            var obecneRole = await _pobierajRole.PobierzRoleIdUzytkownikaPoIdUzytkownikaAsync(edytujUzytkownikaViewModel.IdUzytkownika);
 
             var odbieraneRole = obecneRole.Except(edytujUzytkownikaViewModel.WybraneRole).ToList();
-
-            var idRoliRodzica = await _pobierajRole.PobierzIdRoliPoNazwieAsync(NazwyRoli.Rodzic);
-            var idRoliNauczyciela = await _pobierajRole.PobierzIdRoliPoNazwieAsync(NazwyRoli.Nauczyciel);
-            _mapowanieUzytkownika.MapujDostepneRoleDoIStniejacegoVievModel(edytujUzytkownikaViewModel, await _pobierajRole.PobierzRole(User));
-
-            if (odbieraneRole.Contains(idRoliRodzica) &&
-                await _pobierajUzytkownika.CzyUzytkownikJestOpiekunemAsync(edytujUzytkownikaViewModel.IdUzytkownika))
+            if (odbieraneRole.Count > 0)
             {
-                ViewData["TypWiadomosci"] = "info";
-                ViewData["Wiadomosc"] = "Nie można pozbawić roli opiekuna użytkownika, który jest opiekunem ucznia.";
-                return View("EdytujUzytkownika", edytujUzytkownikaViewModel);
-            }
+                var idRoliRodzica = await _pobierajRole.PobierzIdRoliPoNazwieAsync(NazwyRoli.Rodzic);
 
-            if (odbieraneRole.Contains(idRoliNauczyciela))
-            {
-                if (await _pobierajUzytkownika.CzyUzytkownikProwadziPrzedmiotAsync(edytujUzytkownikaViewModel.IdUzytkownika))
+                var idRoliNauczyciela = await _pobierajRole.PobierzIdRoliPoNazwieAsync(NazwyRoli.Nauczyciel);
+
+                await UzupelnijDostepneRoleAsync(edytujUzytkownikaViewModel);
+                if (odbieraneRole.Contains(idRoliRodzica) && await _pobierajUzytkownika.CzyUzytkownikJestOpiekunemAsync(edytujUzytkownikaViewModel.IdUzytkownika))
                 {
                     ViewData["TypWiadomosci"] = "info";
-                    ViewData["Wiadomosc"] = "Nie można pozbawić roli nauczyciela, który prowadzi przedmiot.";
+                    ViewData["Wiadomosc"] = "Nie można pozbawić roli opiekuna użytkownika, który jest opiekunem ucznia.";
+
                     return View("EdytujUzytkownika", edytujUzytkownikaViewModel);
                 }
-
-                if (await _pobierajUzytkownika.CzyUzytkownikJestWychowawcaAsync(edytujUzytkownikaViewModel.IdUzytkownika))
+                if (odbieraneRole.Contains(idRoliNauczyciela))
                 {
-                    ViewData["TypWiadomosci"] = "info";
-                    ViewData["Wiadomosc"] = "Nie można pozbawić roli nauczyciela, który jest wychowawcą klasy.";
-                    return View("EdytujUzytkownika", edytujUzytkownikaViewModel);
+                    if (await _pobierajUzytkownika.CzyUzytkownikProwadziPrzedmiotAsync(edytujUzytkownikaViewModel.IdUzytkownika))
+                    {
+                        ViewData["TypWiadomosci"] = "info";
+                        ViewData["Wiadomosc"] = "Nie można pozbawić roli nauczyciela, który prowadzi przedmiot.";
+
+                        return View("EdytujUzytkownika", edytujUzytkownikaViewModel);
+                    }
+
+                    if (await _pobierajUzytkownika.CzyUzytkownikJestWychowawcaAsync(edytujUzytkownikaViewModel.IdUzytkownika))
+                    {
+                        ViewData["TypWiadomosci"] = "info";
+                        ViewData["Wiadomosc"] = "Nie można pozbawić roli nauczyciela, który jest wychowawcą klasy.";
+
+                        return View("EdytujUzytkownika", edytujUzytkownikaViewModel);
+                    }
                 }
             }
+
             var wynik = await _obslugaUzytkownika.EdytujUzytkownikaAsync(edytujUzytkownikaViewModel, User);
 
             if (wynik.CzyUdane)
             {
                 TempData["TypWiadomosci"] = "success";
                 TempData["Wiadomosc"] = wynik.Komunikat;
+
                 return RedirectToAction(nameof(ZarzadzajUzytkownikem));
             }
-            else
+
+            ViewData["TypWiadomosci"] = "info";
+            ViewData["Wiadomosc"] = wynik.Komunikat;
+
+            if (wynik.Komunikat == OgraniczeniaHasla.KomunikatBledu)
             {
-                ViewData["TypWiadomosci"] = "info";
-                ViewData["Wiadomosc"] = wynik.Komunikat;
-                if (wynik.Komunikat == OgraniczeniaHasla.KomunikatBledu)
-                {
-                    ModelState.AddModelError(nameof(edytujUzytkownikaViewModel.Haslo), "Nieprawidłowe hasło");
-                }
-                return View("EdytujUzytkownika", edytujUzytkownikaViewModel);
+                ModelState.AddModelError(nameof(edytujUzytkownikaViewModel.Haslo), "Nieprawidłowe hasło");
             }
+
+            await UzupelnijDostepneRoleAsync(edytujUzytkownikaViewModel);
+
+            return View("EdytujUzytkownika", edytujUzytkownikaViewModel);
         }
 
         /*=================Usuwanie użytkownika==================*/
@@ -397,8 +395,8 @@ namespace Dziennik_szkolny.Controllers
             {
                 return brakDostepu;
             }
-            if ((await _pobierajRole.PobierzRoleUzytkownikaPoIdUzytkownikaAsync(idUzytkownika)).Contains(NazwyRoli.Admin) &&
-                (await _pobierajUzytkownika.PobierzUzytkownikowPoRolachAsync(new List<string> { NazwyRoli.Admin })).Count == 1)
+            if ((await _pobierajRole.PobierzNazwyRolSprawdzanegoUzytkownikaAsync(idUzytkownika)).Contains(NazwyRoli.Admin) &&
+                (await _pobierajUzytkownika.PobierzUzytkownikowPoNazwachRolAsync(new List<string> { NazwyRoli.Admin })).Count == 1)
             {
                 TempData["TypWiadomosci"] = "info";
                 TempData["Wiadomosc"] = "Nie można usunąć ostatniego administratora.";
@@ -444,17 +442,30 @@ namespace Dziennik_szkolny.Controllers
         }
         private async Task<IActionResult?> CzyMozeZarzadzac(ClaimsPrincipal user, string idUzytkownika)
         {
-            if (!await _pobierajUprawnieniaRoli.CzyMozeWidziecUzytkownikaAsync(user, idUzytkownika))
+            var wynik = await _pobierajUprawnieniaRoli.CzyMozeWidziecIZarzadzacUzytkownikiemAsync(user, idUzytkownika);
+            if (wynik == WidzenieIZarzadzanie.Brak)
             {
                 return NotFound();
             }
-            else if (!await _pobierajUprawnieniaRoli.CzyMozeZarzadzacUzytkownikiemAsync(user, idUzytkownika))
+            if (wynik == WidzenieIZarzadzanie.TylkoWidzenie)
             {
                 TempData["TypWiadomosci"] = "info";
                 TempData["Wiadomosc"] = "Nie możesz zarządzać tym kontem, bo ma rolę spoza Twojego zakresu.";
                 return RedirectToAction(nameof(ZarzadzajUzytkownikem));
             }
             return null;
+        }
+        private async Task UzupelnijDostepneRoleAsync(SzkieletUzytkownikaViewModel viewModel)
+        {
+            var role = await _pobierajUprawnieniaRoli.PobierzRoleZarzadzanePrzezUzytkownikaAsync(User);
+
+            _mapowanieUzytkownika.MapujDostepneRoleDoIStniejacegoVievModel(viewModel, role);
+        }
+        private async Task<(List<DaneRoli> RoleSystemowe, List<DaneRoli> PozostaleRole)> PobierzIPodzielRoleAsync()
+        {
+            var role = await _pobierajUprawnieniaRoli.PobierzRoleZarzadzanePrzezUzytkownikaAsync(User);
+            return _roleService.PodzierRoleNaSystemoweIPozostale(User, role);
+
         }
     }
 }

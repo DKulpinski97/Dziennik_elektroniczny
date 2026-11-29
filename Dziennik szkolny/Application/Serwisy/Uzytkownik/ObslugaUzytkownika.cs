@@ -7,9 +7,8 @@ using Dziennik_szkolny.Application.Walidacja.Uzytkownik;
 using Dziennik_szkolny.Domain;
 using Dziennik_szkolny.Domain.reguly;
 using Dziennik_szkolny.Infrastructure.DaneStartowe;
-using Dziennik_szkolny.Infrastructure.Identyfikatory;
+using Dziennik_szkolny.Infrastructure.Serwisy.Role;
 using Dziennik_szkolny.ViewModel.Uzytkownik;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using System.Globalization;
 using System.Security.Claims;
@@ -28,8 +27,7 @@ namespace Dziennik_szkolny.Application.Serwisy.Uzytkownik
         private readonly DaneStartowe _daneStartowe;
         private readonly IPobierajUprawnieniaRoli _pobierajUprawnieniaRoli;
         private readonly ILogger<ObslugaUzytkownika> _logger;
-        private static readonly StringComparer comparer =StringComparer.Create(new CultureInfo("pl-PL"), ignoreCase: false);
-        private readonly UserManager<LoginUzytkownika> _userManager;
+        private static readonly StringComparer comparer = StringComparer.Create(new CultureInfo("pl-PL"), ignoreCase: false);
 
         public ObslugaUzytkownika(
             IWeryfikacjaDanychLogowania weryfikacjaDanychLogowania,
@@ -40,8 +38,7 @@ namespace Dziennik_szkolny.Application.Serwisy.Uzytkownik
             IJednostkaPracy jednostkaPracy,
             DaneStartowe daneStartowe,
             IPobierajUprawnieniaRoli pobierajUprawnieniaRoli,
-            ILogger<ObslugaUzytkownika> logger,
-            UserManager<LoginUzytkownika> userManager)
+            ILogger<ObslugaUzytkownika> logger)
         {
             _weryfikacjaDanychLogowania = weryfikacjaDanychLogowania;
             _pobierajRole = pobierajRole;
@@ -52,7 +49,6 @@ namespace Dziennik_szkolny.Application.Serwisy.Uzytkownik
             _daneStartowe = daneStartowe;
             _pobierajUprawnieniaRoli = pobierajUprawnieniaRoli;
             _logger = logger;
-            _userManager = userManager;
         }
 
         public async Task<(string Komunikat, bool CzyUdane)> DodajUzytkownikaAsync(DodajUzytkownikaViewModel dodajUzytkownikaViewModel, ClaimsPrincipal zalogowanyUzytkownik)
@@ -62,20 +58,11 @@ namespace Dziennik_szkolny.Application.Serwisy.Uzytkownik
             {
                 return ("Nie znaleziono jednej lub więcej wybranych ról.", false);
             }
-            // Sprawdzanie hasła zgodne z konfiguracją ASP.NET Core Identity.
-            if (!_walidacjaDanychUzytkownika.CzyHasloPrawidlowe(dodajUzytkownikaViewModel.Haslo))
+            var walidacja = WalidujPodstawoweDane(dodajUzytkownikaViewModel.Haslo, dodajUzytkownikaViewModel.Telefon, dodajUzytkownikaViewModel.Pesel, true);
+
+            if (!walidacja.CzyPoprawne)
             {
-                return (OgraniczeniaHasla.KomunikatBledu,false);
-            }
-            // Walidacja telefonu
-            if (!_walidacjaDanychUzytkownika.CzyPoprawnyTelefon(dodajUzytkownikaViewModel.Telefon))
-            {
-                return ("Telefon musi zawierać dokładnie 9 cyfr.", false);
-            }
-            // Walidacja PESEL
-            if (!_walidacjaDanychUzytkownika.CzyPoprawnyPesel(dodajUzytkownikaViewModel.Pesel))
-            {
-                return ("Podany numer PESEL jest niepoprawny.", false);
+                return (walidacja.Komunikat, false);
             }
             // Sprawdzenie loginu
             if (await _weryfikacjaDanychLogowania.CzyIstniejeLoginAsync(dodajUzytkownikaViewModel.Login))
@@ -92,11 +79,8 @@ namespace Dziennik_szkolny.Application.Serwisy.Uzytkownik
             {
                 return ("Użytkownik o takim emailu już istnieje.", false);
             }
-            var wybraneNazwyRol = await _pobierajRole.PobierzNazwyRolPoIdAsync(dodajUzytkownikaViewModel.WybraneRole);
-            var roleZalogowanego = await _pobierajRole.PobierzRoleZalogowanegoUzytkownikaAsync(zalogowanyUzytkownik);
-            var roleDoZarzadzania = await _pobierajUprawnieniaRoli.PobierzNazwyRolKtorymiMozeZarzadzacAsync(roleZalogowanego);
 
-            if (wybraneNazwyRol.Any(rola => !roleDoZarzadzania.Contains(rola)))
+            if (!await CzyMozeNadacRoleAsync(zalogowanyUzytkownik,dodajUzytkownikaViewModel.WybraneRole))
             {
                 return ("Nie masz uprawnień do nadania jednej lub więcej wybranych ról.", false);
             }
@@ -114,7 +98,7 @@ namespace Dziennik_szkolny.Application.Serwisy.Uzytkownik
 
                 var nowyUzytkownik = await _pobierajUzytkownika.PobierzUzytkownikaPoLoginieAsync(dodajUzytkownikaViewModel.Login);
                 //Dodaj Role użytkownikowi
-                if (!await _zarzadzajUzytkownikiem.DodajRoleUzytkownikowiAsync(nowyUzytkownik, wybraneNazwyRol))
+                if (!await _zarzadzajUzytkownikiem.DodajRoleUzytkownikowiAsync(nowyUzytkownik, dodajUzytkownikaViewModel.WybraneRole))
                 {
                     await _jednostkaPracy.CofnijAsync();
                     return ("Nie udało się przypisać ról.", false);
@@ -145,24 +129,15 @@ namespace Dziennik_szkolny.Application.Serwisy.Uzytkownik
             {
                 return ("Nie znaleziono jednej lub więcej wybranych ról.", false);
             }
-            bool zmianaHasla = !string.IsNullOrEmpty(edytujUzytkownikaViewModel.Haslo);
             //======================Sprawdzanie podstawowych danych=========================
             // zgodne z konfiguracją ASP.NET Core Identity.
-            if (zmianaHasla && !_walidacjaDanychUzytkownika.CzyHasloPrawidlowe(edytujUzytkownikaViewModel.Haslo))
-            {
-                return (OgraniczeniaHasla.KomunikatBledu, false);
-            }
+            bool zmianaHasla = !string.IsNullOrEmpty(edytujUzytkownikaViewModel.Haslo);
 
-            // Walidacja telefonu
-            if (!_walidacjaDanychUzytkownika.CzyPoprawnyTelefon(edytujUzytkownikaViewModel.Telefon))
-            {
-                return ("Telefon musi zawierać dokładnie 9 cyfr.", false);
-            }
+            var walidacja = WalidujPodstawoweDane(edytujUzytkownikaViewModel.Haslo, edytujUzytkownikaViewModel.Telefon, edytujUzytkownikaViewModel.Pesel, zmianaHasla);
 
-            // Walidacja PESEL
-            if (!_walidacjaDanychUzytkownika.CzyPoprawnyPesel(edytujUzytkownikaViewModel.Pesel))
+            if (!walidacja.CzyPoprawne)
             {
-                return ("Podany numer PESEL jest niepoprawny.", false);
+                return (walidacja.Komunikat, false);
             }
             //sprawdzanie czy pesel jest unikalny
             if (await _pobierajUzytkownika.CzyIstniejeInnyUzytkownikOTymPeseluAsync(edytujUzytkownikaViewModel.Pesel, edytujUzytkownikaViewModel.IdUzytkownika))
@@ -182,11 +157,7 @@ namespace Dziennik_szkolny.Application.Serwisy.Uzytkownik
                 return ("Użytkownik o takim emailu już istnieje.", false);
             }
 
-            var wybraneNazwyRol = await _pobierajRole.PobierzNazwyRolPoIdAsync(edytujUzytkownikaViewModel.WybraneRole);
-            var roleZalogowanego = await _pobierajRole.PobierzRoleZalogowanegoUzytkownikaAsync(zalogowanyUzytkownik);
-            var roleDoZarzadzania = await _pobierajUprawnieniaRoli.PobierzNazwyRolKtorymiMozeZarzadzacAsync(roleZalogowanego);
-
-            if (wybraneNazwyRol.Any(rola => !roleDoZarzadzania.Contains(rola)))
+            if (!await CzyMozeNadacRoleAsync(zalogowanyUzytkownik, edytujUzytkownikaViewModel.WybraneRole))
             {
                 return ("Nie masz uprawnień do nadania jednej lub więcej wybranych ról.", false);
             }
@@ -230,10 +201,10 @@ namespace Dziennik_szkolny.Application.Serwisy.Uzytkownik
                 }
 
                 //pobranie obecnych ról
-                var obecneRole = await _pobierajRole.PobierzRoleUzytkownikaPoIdUzytkownikaAsync(edytujUzytkownikaViewModel.IdUzytkownika);
+                var obecneRole = await _pobierajRole.PobierzRoleIdUzytkownikaPoIdUzytkownikaAsync(edytujUzytkownikaViewModel.IdUzytkownika);
 
                 //sprawdzenie, czy zestaw ról uległ zmianie
-                bool zmianaRol = !obecneRole.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(wybraneNazwyRol);
+                bool zmianaRol = !obecneRole.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(edytujUzytkownikaViewModel.WybraneRole);
 
                 if (!await _zarzadzajUzytkownikiem.UsunWszystkieRoleUzytkownikowiAsync(edytujUzytkownikaViewModel.Login))
                 {
@@ -241,7 +212,7 @@ namespace Dziennik_szkolny.Application.Serwisy.Uzytkownik
                     return ("Nie udało się zmienić ról.", false);
                 }
 
-                if (!await _zarzadzajUzytkownikiem.DodajRoleUzytkownikowiAsync(uzytkownik, wybraneNazwyRol))
+                if (!await _zarzadzajUzytkownikiem.DodajRoleUzytkownikowiAsync(uzytkownik, edytujUzytkownikaViewModel.WybraneRole))
                 {
                     await _jednostkaPracy.CofnijAsync();
                     return ("Nie udało się zmienić ról lub nie wybrano roli.", false);
@@ -249,9 +220,9 @@ namespace Dziennik_szkolny.Application.Serwisy.Uzytkownik
                 // Aktualizacja stempla bezpieczeństwa w przypadku zmiany hasła lub przypisanych ról
                 if (zmianaHasla || zmianaRol)
                 {
-                    var wynikStamp = await _userManager.UpdateSecurityStampAsync(uzytkownik);
+                    var wynikStamp = await _zarzadzajUzytkownikiem.AktualizujSecurityStampAsync(uzytkownik.Id);
 
-                    if (!wynikStamp.Succeeded)
+                    if (!wynikStamp)
                     {
                         await _jednostkaPracy.CofnijAsync();
                         return ("Nie udało się zaktualizować zabezpieczeń konta użytkownika.", false);
@@ -273,11 +244,9 @@ namespace Dziennik_szkolny.Application.Serwisy.Uzytkownik
         {
             var wynik = new ListaUzytkownikow();
 
-            var roleUzytkownika = await _pobierajRole.PobierzRoleZalogowanegoUzytkownikaAsync(user);
+            var idRolDoZarzadzania = await _pobierajUprawnieniaRoli.PobierzIdRolKtorymiMozeZarzadzacAsync(user);
 
-            var roleDoZarzadzania = await _pobierajUprawnieniaRoli.PobierzNazwyRolKtorymiMozeZarzadzacAsync(roleUzytkownika);
-
-            var uzytkownicy = await _pobierajUzytkownika.PobierzUzytkownikowPoRolachAsync(roleDoZarzadzania);
+            var uzytkownicy = await _pobierajUzytkownika.PobierzUzytkownikowPoIdRolAsync(idRolDoZarzadzania);
 
             var informacje = await _pobierajUzytkownika.PobierzUzytkownikowImieINazwiskoIIDPoLiscieID(uzytkownicy.Select(u => u.Id).ToList());
 
@@ -296,7 +265,7 @@ namespace Dziennik_szkolny.Application.Serwisy.Uzytkownik
                     Text = $"{dane.Imie} {dane.Nazwisko}"
                 };
 
-                if (uzytkownik.Role.Any(r =>_daneStartowe.RolePracownika.Contains(r)) ||
+                if (uzytkownik.Role.Any(r => _daneStartowe.RolePracownika.Contains(r)) ||
                     !uzytkownik.Role.Contains(NazwyRoli.Rodzic))
                 {
                     wynik.Pracownicy.Add(element);
@@ -309,6 +278,34 @@ namespace Dziennik_szkolny.Application.Serwisy.Uzytkownik
             wynik.Rodzice = wynik.Rodzice.OrderBy(x => x.Text, comparer).ToList();
             wynik.Pracownicy = wynik.Pracownicy.OrderBy(x => x.Text, comparer).ToList();
             return wynik;
+        }
+        private async Task<bool> CzyMozeNadacRoleAsync(ClaimsPrincipal zalogowanyUzytkownik, List<string> wybraneRole)
+        {
+            var idRolDoZarzadzania = await _pobierajUprawnieniaRoli.PobierzIdRolKtorymiMozeZarzadzacAsync(zalogowanyUzytkownik);
+            if (idRolDoZarzadzania.Count == 0)
+            {
+                return false;
+            }
+            return wybraneRole.All(rolaId =>idRolDoZarzadzania.Contains(rolaId));
+        }
+        private (bool CzyPoprawne, string Komunikat) WalidujPodstawoweDane(string haslo, string telefon, string pesel, bool sprawdzHaslo)
+        {
+            if (sprawdzHaslo &&!_walidacjaDanychUzytkownika.CzyHasloPrawidlowe(haslo))
+            {
+                return (false, OgraniczeniaHasla.KomunikatBledu);
+            }
+
+            if (!_walidacjaDanychUzytkownika.CzyPoprawnyTelefon(telefon))
+            {
+                return (false, "Telefon musi zawierać dokładnie 9 cyfr.");
+            }
+
+            if (!_walidacjaDanychUzytkownika.CzyPoprawnyPesel(pesel))
+            {
+                return (false, "Podany numer PESEL jest niepoprawny.");
+            }
+
+            return (true, string.Empty);
         }
     }
 }

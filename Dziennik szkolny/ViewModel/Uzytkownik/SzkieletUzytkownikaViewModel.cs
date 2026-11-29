@@ -52,13 +52,13 @@ namespace Dziennik_szkolny.ViewModel.Uzytkownik
         [MaxLength(10, ErrorMessage = "Numer mieszkania może mieć maksymalnie 10 znaków.")]
         public string NrMieszkania { get; set; }
 
+        //Są to role które można przypisać użytkownikowi.
         [ValidateNever]
-        //Są to role kture można przypisać użytkownikowi.
         public List<SelectListItem> DostepneRole { get; set; } = new();
-        [MinLength(1, ErrorMessage = "Wybierz co najmniej jedną rolę.")]
 
         //Są to role które zostały przypisane użytkownikowi. Zawiera identyfikatory ról.
-        public List<string> WybraneRole { get; set; } = new();
+        [MinLength(1, ErrorMessage = "Wybierz co najmniej jedną rolę.")]
+        public List<string>? WybraneRole { get; set; } = new();
 
     }
 }

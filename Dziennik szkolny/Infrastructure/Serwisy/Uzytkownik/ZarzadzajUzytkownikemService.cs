@@ -13,13 +13,11 @@ namespace Dziennik_szkolny.Infrastructure.Serwisy.Uzytkownik
     {
 
         private readonly UserManager<LoginUzytkownika> _userManager;
-        private readonly IPobierajRole _pobierajRole;
         private readonly AppDbContext _dbContext;
 
-        public ZarzadzajUzytkownikemService(UserManager<LoginUzytkownika> userManager, IPobierajRole pobierajRole, AppDbContext dbContext)
+        public ZarzadzajUzytkownikemService(UserManager<LoginUzytkownika> userManager,  AppDbContext dbContext)
         {
             _userManager = userManager;
-            _pobierajRole = pobierajRole;
             _dbContext = dbContext;
         }
 
@@ -58,29 +56,25 @@ namespace Dziennik_szkolny.Infrastructure.Serwisy.Uzytkownik
 
             return wynik.Succeeded;
         }
-        public async Task<bool> DodajRoleUzytkownikowiAsync(LoginUzytkownika uzytkownik, List<string> NazwayRoli)
+        public async Task<bool> DodajRoleUzytkownikowiAsync(LoginUzytkownika uzytkownik, List<string> idRol)
         {
-            if (NazwayRoli == null || !NazwayRoli.Any())
+            if (idRol == null || idRol.Count == 0)
             {
                 return false;
             }
 
-            foreach (var NazwaRoli in NazwayRoli)
-            {
-                var rola = await _pobierajRole.PobierzRolePoNazwieAsync(NazwaRoli);
-
-                if (rola == null)
+            var przypisaneRole = idRol
+                .Distinct()
+                .Select(idRoli => new IdentityUserRole<string>
                 {
-                    return false;
-                }
+                    UserId = uzytkownik.Id,
+                    RoleId = idRoli
+                })
+                .ToList();
 
-                var wynik = await _userManager.AddToRoleAsync(uzytkownik, rola.Name);
+            await _dbContext.UserRoles.AddRangeAsync(przypisaneRole);
 
-                if (!wynik.Succeeded)
-                {
-                    return false;
-                }
-            }
+            await _dbContext.SaveChangesAsync();
 
             return true;
         }
@@ -133,11 +127,8 @@ namespace Dziennik_szkolny.Infrastructure.Serwisy.Uzytkownik
 
             return wynik.Succeeded;
         }
-
         public async Task<(bool Stan, string komunikat)> UsunUzytkownika(string idUzytkownika)
         {
-
-
             try
             {
                 var uzytkownik = await _userManager.FindByIdAsync(idUzytkownika);
@@ -154,13 +145,25 @@ namespace Dziennik_szkolny.Infrastructure.Serwisy.Uzytkownik
                     return (false, komunikat);
                 }
 
-
                 return (true, "Użytkownik został usunięty.");
             }
             catch (DbUpdateException)
             {
                 return (false, "Wystąpił błąd podczas usuwania użytkownika.");
             }
+        }
+        public async Task<bool> AktualizujSecurityStampAsync(string idUzytkownika)
+        {
+            var uzytkownik = await _userManager.FindByIdAsync(idUzytkownika);
+
+            if (uzytkownik == null)
+            {
+                return false;
+            }
+
+            var wynik = await _userManager.UpdateSecurityStampAsync(uzytkownik);
+
+            return wynik.Succeeded;
         }
     }
 }
