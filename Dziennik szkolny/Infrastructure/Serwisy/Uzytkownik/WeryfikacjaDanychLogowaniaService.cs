@@ -10,9 +10,6 @@ namespace Dziennik_szkolny.Infrastructure.Serwisy.Uzytkownik
     public class WeryfikacjaDanychLogowaniaService : IWeryfikacjaDanychLogowania
     {
         private readonly UserManager<LoginUzytkownika> _userManager;
-
-
-
         public WeryfikacjaDanychLogowaniaService(UserManager<LoginUzytkownika> userManager)
         {
             _userManager = userManager;
@@ -25,8 +22,6 @@ namespace Dziennik_szkolny.Infrastructure.Serwisy.Uzytkownik
             bool istnieje = await _userManager.Users.AnyAsync(x => x.NormalizedUserName == znormalizowanyLogin);
             return istnieje;
         }
-
-
 
         public async Task<bool> CzyIstniejeEmailAsync(string email)
         {

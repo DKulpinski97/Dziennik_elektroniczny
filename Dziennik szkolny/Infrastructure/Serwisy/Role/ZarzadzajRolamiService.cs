@@ -31,8 +31,6 @@ namespace Dziennik_szkolny.Infrastructure.Serwisy.Role
             _pobierajUzytkownika = pobierajUzytkownika;
         }
 
-
-
         public async Task<(bool Sukces, string Komunikat)> ZmienNazweRoli(string roleId, string nowaNazwa, string staraNazwa)
         {
             nowaNazwa = SprawdzDlugoscIPrzygotujNapis(nowaNazwa);
@@ -139,8 +137,6 @@ namespace Dziennik_szkolny.Infrastructure.Serwisy.Role
             }
 
         }
-
-
         public async Task<(bool Sukces, string Komunikat)> UsunRole(string roleId, string rolaAdminId)
         {
 
@@ -190,7 +186,6 @@ namespace Dziennik_szkolny.Infrastructure.Serwisy.Role
 
 
         }
-
         public (List<DaneRoli> RoleSystemowe, List<DaneRoli> PozostaleRole) PodzierRoleNaSystemoweIPozostale(ClaimsPrincipal user, List<DaneRoli> wszystkieDostempneRole)
         {
             var roleSystemowe = wszystkieDostempneRole
