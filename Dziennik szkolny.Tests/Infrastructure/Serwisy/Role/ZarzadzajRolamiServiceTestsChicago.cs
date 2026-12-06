@@ -1,7 +1,4 @@
-﻿using Dziennik_szkolny.Application.Interfejsy;
-using Dziennik_szkolny.Application.Interfejsy.Role;
-using Dziennik_szkolny.Application.Interfejsy.Uzytkownik;
-using Dziennik_szkolny.Domain;
+﻿using Dziennik_szkolny.Domain;
 using Dziennik_szkolny.Domain.Entities;
 using Dziennik_szkolny.Domain.reguly;
 using Dziennik_szkolny.Infrastructure;
@@ -16,7 +13,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using Moq;
+using System.Security.Claims;
 
 namespace Dziennik_szkolny.Tests.Infrastructure.Serwisy.Role
 {
@@ -76,11 +73,11 @@ namespace Dziennik_szkolny.Tests.Infrastructure.Serwisy.Role
                 {
                     Password =
                 {
-                    RequiredLength = 8,
-                    RequireDigit = true,
-                    RequireLowercase = true,
-                    RequireUppercase = true,
-                    RequireNonAlphanumeric = true
+                    RequiredLength = OgraniczeniaHasla.MinimalnaDlugosc,
+                    RequireDigit = OgraniczeniaHasla.RequireDigit,
+                    RequireLowercase = OgraniczeniaHasla.RequireLowercase,
+                    RequireUppercase = OgraniczeniaHasla.RequireUppercase,
+                    RequireNonAlphanumeric = OgraniczeniaHasla.RequireNonAlphanumeric
                 }
                 }),
                 new PasswordHasher<LoginUzytkownika>(),
@@ -118,7 +115,7 @@ namespace Dziennik_szkolny.Tests.Infrastructure.Serwisy.Role
         {
             //Arrange
             // Dodanie roli do bazy
-           var rola = await DodajRoleAsync("staraNazwa");
+            var rola = await DodajRoleAsync("staraNazwa");
 
             ZarzadzajRolamiService sut = new ZarzadzajRolamiService(_roleManager, new DaneStartowe(), _pobierajUprawnienia, _kontekst,
                 _jednostkaPracy, _pobierajRole, _pobierajUzytkownika);
@@ -165,7 +162,6 @@ namespace Dziennik_szkolny.Tests.Infrastructure.Serwisy.Role
         [Fact]
         public async Task UsunRole_BladRolaDoUsunieciaSystemowa_ZwracaFalseIKomunikat()
         {
-
             // Arrange
             var admin = await DodajRoleAsync(NazwyRoli.Admin);
             var dyrektor = await DodajRoleAsync(NazwyRoli.Dyrektor);
@@ -195,7 +191,7 @@ namespace Dziennik_szkolny.Tests.Infrastructure.Serwisy.Role
             var admin = await DodajRoleAsync(NazwyRoli.Admin);
             var dyrektor = await DodajRoleAsync(NazwyRoli.Dyrektor);
             var specjalistaIt = await DodajRoleAsync("Specjalista It");
-            
+
             await DodajHierarchieRolAsync(admin.Id, dyrektor.Id);
             await DodajHierarchieRolAsync(admin.Id, specjalistaIt.Id);
             await DodajHierarchieRolAsync(dyrektor.Id, specjalistaIt.Id);
@@ -245,6 +241,7 @@ namespace Dziennik_szkolny.Tests.Infrastructure.Serwisy.Role
         [Fact]
         public async Task UsunRole_BladRolaDoUsuniecia_ZwracaFalseIKomunikat()
         {
+
             // Arrange
             var admin = await DodajRoleAsync(NazwyRoli.Admin);
             var specjalistaIt = await DodajRoleAsync("Specjalista It");
@@ -269,11 +266,84 @@ namespace Dziennik_szkolny.Tests.Infrastructure.Serwisy.Role
             Assert.Equal(1, liczbaSpecjalistaIt);
             Assert.Equal(1, liczbaPowiazania);
         }
+        [Fact]
+        public async Task CzyMozeWidziecIZarzadzacUzytkownikiemAsync_Opcje_SprawdzanieEnum()
+        {
+            // Arrange
+            var admin = await DodajRoleAsync(NazwyRoli.Admin);
+            var dyrektor = await DodajRoleAsync(NazwyRoli.Dyrektor);
+            var specjalistaIt = await DodajRoleAsync("SpecjalistaIt");
+            var osobnaRola = await DodajRoleAsync("OsobnaRola");
+            var tylkoAdminWidzi = await DodajRoleAsync("TylkoAdminWidzi");
+
+            await DodajHierarchieRolAsync(admin.Id, dyrektor.Id);
+            await DodajHierarchieRolAsync(admin.Id, specjalistaIt.Id);
+            await DodajHierarchieRolAsync(admin.Id, osobnaRola.Id);
+            await DodajHierarchieRolAsync(admin.Id, tylkoAdminWidzi.Id);
+            await DodajHierarchieRolAsync(dyrektor.Id, specjalistaIt.Id);
+
+            var adminUzytkownik = await DodajUzytkownika("Admin", "email1@email.com", "qweQWE123!@#", new List<string> { admin.Id });
+            var dyrektorUzytkownik = await DodajUzytkownika("Dyrektor", "email2@email.com", "qweQWE123!@#", new List<string> { dyrektor.Id });
+            var osobnaRolaUzytkownik = await DodajUzytkownika("OsobnaRola", "email3@email.com", "qweQWE123!@#", new List<string> { specjalistaIt.Id, osobnaRola.Id });
+            var tylkoAdmin = await DodajUzytkownika("TylkoAdminWidzi", "email4@email.com", "qweQWE123!@#", new List<string> { tylkoAdminWidzi.Id });
+            var nieustającaRola = await DodajUzytkownika("NieustajacaRola", "email5@email.com", "qweQWE123!@#", new List<string> { "nieistniejaca-rola" });
+
+            var adminPrincipal = UtworzClaimsPrincipal(adminUzytkownik, "Admin");
+            var dyrektorPrincipal = UtworzClaimsPrincipal(dyrektorUzytkownik, "Dyrektor");
+
+            // Act
+            // Może widzieć i zarządzać
+            var widzenieIZarzadzanie = _pobierajUprawnienia.CzyMozeWidziecIZarzadzacUzytkownikiemAsync(adminPrincipal, dyrektorUzytkownik.Id);
+            //może widzieć
+            var widzenie = _pobierajUprawnienia.CzyMozeWidziecIZarzadzacUzytkownikiemAsync(dyrektorPrincipal, osobnaRolaUzytkownik.Id);
+            //nie może widzieć ani zarządzać
+            var brakUprawnien = _pobierajUprawnienia.CzyMozeWidziecIZarzadzacUzytkownikiemAsync(dyrektorPrincipal, tylkoAdmin.Id);
+            // Istniejące konto bez przypisanych ról
+            var nieustajacaRola = _pobierajUprawnienia.CzyMozeWidziecIZarzadzacUzytkownikiemAsync(dyrektorPrincipal, nieustającaRola.Id);
+
+            // Assert
+            Assert.Equal(WidzenieIZarzadzanie.Zarzadzanie, await widzenieIZarzadzanie);
+            Assert.Equal(WidzenieIZarzadzanie.TylkoWidzenie, await widzenie);
+            Assert.Equal(WidzenieIZarzadzanie.Brak, await brakUprawnien);
+            Assert.Equal(WidzenieIZarzadzanie.Brak, await nieustajacaRola);
+        }
 
         public void Dispose()
         {
             _kontekst.Dispose();
             _polaczenie.Dispose();
+        }
+        private static ClaimsPrincipal UtworzClaimsPrincipal(LoginUzytkownika uzytkownik, params string[] role)
+        {
+            var claims = new List<Claim>
+        {
+        new(ClaimTypes.NameIdentifier, uzytkownik.Id),
+        new(ClaimTypes.Name, uzytkownik.UserName!)
+        };
+
+            claims.AddRange(role.Select(rola => new Claim(ClaimTypes.Role, rola)));
+
+            return new ClaimsPrincipal(new ClaimsIdentity(claims, "Test"));
+        }
+        private async Task<LoginUzytkownika> DodajUzytkownika(string nazwaUzytkownika, string email, string haslo, List<string> idRole)
+        {
+            var uzytkownik = new LoginUzytkownika
+            {
+                UserName = nazwaUzytkownika,
+                Email = email
+            };
+            var wynik = await _userManager.CreateAsync(uzytkownik, haslo);
+            Assert.True(wynik.Succeeded, string.Join("; ", wynik.Errors.Select(e => e.Description)));
+            foreach (var idRoli in idRole)
+            {
+                var rola = await _kontekst.Roles.FindAsync(idRoli);
+                if (rola != null)
+                {
+                    await _userManager.AddToRoleAsync(uzytkownik, rola.Name);
+                }
+            }
+
+            return uzytkownik;
         }
 
         private async Task<IdentityRole> DodajRoleAsync(string nazwa)
@@ -288,7 +358,7 @@ namespace Dziennik_szkolny.Tests.Infrastructure.Serwisy.Role
             return rola;
         }
 
-        private async Task DodajHierarchieRolAsync(string idZarzadzajace,string idZarzadzane)
+        private async Task DodajHierarchieRolAsync(string idZarzadzajace, string idZarzadzane)
         {
             _kontekst.UprawnieniaZarzadzaniaRola.Add(new UprawnienieZarzadzaniaRola
             {
