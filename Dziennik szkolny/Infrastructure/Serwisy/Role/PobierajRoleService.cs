@@ -40,19 +40,15 @@ namespace Dziennik_szkolny.Infrastructure.Serwisy.Role
         }
         public Task<List<string>> PobierzRoleIdUzytkownikaPoIdUzytkownikaAsync(string idUzytkownika)
         {
-            return PobierzRoleIdLubNazweUzytkownikaPoIdUzytkownikaAsync(
-                idUzytkownika, true);
+            return PobierzRoleIdLubNazweUzytkownikaPoIdUzytkownikaAsync(idUzytkownika, true);
         }
         public Task<List<string>> PobierzNazwyRolSprawdzanegoUzytkownikaAsync(string idUzytkownika)
         {
-            return PobierzRoleIdLubNazweUzytkownikaPoIdUzytkownikaAsync(
-                idUzytkownika, false);
+            return PobierzRoleIdLubNazweUzytkownikaPoIdUzytkownikaAsync(idUzytkownika, false);
         }
 
         // Metoda bazowa
-        private async Task<List<string>> PobierzRoleIdLubNazweUzytkownikaPoIdUzytkownikaAsync(
-            string idUzytkownika,
-            bool pobierzId)
+        private async Task<List<string>> PobierzRoleIdLubNazweUzytkownikaPoIdUzytkownikaAsync(string idUzytkownika, bool pobierzId)
         {
             var query = _context.UserRoles
                 .Where(ur => ur.UserId == idUzytkownika)

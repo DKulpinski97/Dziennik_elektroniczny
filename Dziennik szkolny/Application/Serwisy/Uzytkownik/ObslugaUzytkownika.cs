@@ -80,7 +80,7 @@ namespace Dziennik_szkolny.Application.Serwisy.Uzytkownik
                 return ("Użytkownik o takim emailu już istnieje.", false);
             }
 
-            if (!await CzyMozeNadacRoleAsync(zalogowanyUzytkownik,dodajUzytkownikaViewModel.WybraneRole))
+            if (!await CzyMozeNadacRoleAsync(zalogowanyUzytkownik, dodajUzytkownikaViewModel.WybraneRole))
             {
                 return ("Nie masz uprawnień do nadania jednej lub więcej wybranych ról.", false);
             }
@@ -205,17 +205,19 @@ namespace Dziennik_szkolny.Application.Serwisy.Uzytkownik
 
                 //sprawdzenie, czy zestaw ról uległ zmianie
                 bool zmianaRol = !obecneRole.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(edytujUzytkownikaViewModel.WybraneRole);
-
-                if (!await _zarzadzajUzytkownikiem.UsunWszystkieRoleUzytkownikowiAsync(edytujUzytkownikaViewModel.Login))
+                if (zmianaRol)
                 {
-                    await _jednostkaPracy.CofnijAsync();
-                    return ("Nie udało się zmienić ról.", false);
-                }
+                    if (!await _zarzadzajUzytkownikiem.UsunWszystkieRoleUzytkownikowiAsync(edytujUzytkownikaViewModel.Login))
+                    {
+                        await _jednostkaPracy.CofnijAsync();
+                        return ("Nie udało się zmienić ról.", false);
+                    }
 
-                if (!await _zarzadzajUzytkownikiem.DodajRoleUzytkownikowiAsync(uzytkownik, edytujUzytkownikaViewModel.WybraneRole))
-                {
-                    await _jednostkaPracy.CofnijAsync();
-                    return ("Nie udało się zmienić ról lub nie wybrano roli.", false);
+                    if (!await _zarzadzajUzytkownikiem.DodajRoleUzytkownikowiAsync(uzytkownik, edytujUzytkownikaViewModel.WybraneRole))
+                    {
+                        await _jednostkaPracy.CofnijAsync();
+                        return ("Nie udało się zmienić ról lub nie wybrano roli.", false);
+                    }
                 }
                 // Aktualizacja stempla bezpieczeństwa w przypadku zmiany hasła lub przypisanych ról
                 if (zmianaHasla || zmianaRol)
@@ -286,11 +288,11 @@ namespace Dziennik_szkolny.Application.Serwisy.Uzytkownik
             {
                 return false;
             }
-            return wybraneRole.All(rolaId =>idRolDoZarzadzania.Contains(rolaId));
+            return wybraneRole.All(rolaId => idRolDoZarzadzania.Contains(rolaId));
         }
         private (bool CzyPoprawne, string Komunikat) WalidujPodstawoweDane(string haslo, string telefon, string pesel, bool sprawdzHaslo)
         {
-            if (sprawdzHaslo &&!_walidacjaDanychUzytkownika.CzyHasloPrawidlowe(haslo))
+            if (sprawdzHaslo && !_walidacjaDanychUzytkownika.CzyHasloPrawidlowe(haslo))
             {
                 return (false, OgraniczeniaHasla.KomunikatBledu);
             }

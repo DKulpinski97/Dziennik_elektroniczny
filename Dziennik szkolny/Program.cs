@@ -47,10 +47,10 @@ builder.Services.AddIdentity<LoginUzytkownika, IdentityRole>(options =>
 {
  
     options.Password.RequiredLength = OgraniczeniaHasla.MinimalnaDlugosc;          // Minimalna długość hasła
-    options.Password.RequireDigit = true;         // Wymagana cyfra
-    options.Password.RequireLowercase = true;     // Wymagana mała litera
-    options.Password.RequireUppercase = true;     // Wymagana wielka litera
-    options.Password.RequireNonAlphanumeric = true; // Wymagany znak specjalny
+    options.Password.RequireDigit = OgraniczeniaHasla.RequireDigit;         // Wymagana cyfra
+    options.Password.RequireLowercase = OgraniczeniaHasla.RequireLowercase;     // Wymagana mała litera
+    options.Password.RequireUppercase = OgraniczeniaHasla.RequireUppercase;     // Wymagana wielka litera
+    options.Password.RequireNonAlphanumeric = OgraniczeniaHasla.RequireNonAlphanumeric; // Wymagany znak specjalny
     options.Lockout.MaxFailedAccessAttempts = 5;                       // Liczba prób przed blokadą
     options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);  // Czas trwania blokady
     options.Lockout.AllowedForNewUsers = true;                        // Blokada dotyczy też nowych kont
@@ -91,7 +91,6 @@ builder.Services.AddScoped<IPobierajKlase, PobierajKlaseService>();
 builder.Services.AddScoped<IPobierajUcznia, PobierajUczniaService>();
 builder.Services.AddScoped<IPobierajPrzedmiot, PobierajPrzedmiot>();
 builder.Services.AddScoped<IPobierajWpisPlanu, PobierajWpisPlanuService>();
-
 
 
 // Konfiguracja ciasteczka Identity
@@ -138,7 +137,6 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 
 app.UseRouting();
-
 
 // Identity
 app.UseAuthentication();

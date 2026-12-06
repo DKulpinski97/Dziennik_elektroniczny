@@ -76,7 +76,6 @@ namespace Dziennik_szkolny.Controllers
             return View(tmp.PozostaleRole);
         }
 
-
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = NazwyRoli.Admin)]
@@ -106,7 +105,6 @@ namespace Dziennik_szkolny.Controllers
             TempData["Wiadomosc"] = wynik.Komunikat;
             return RedirectToAction(nameof(ZarzadzajRolami));
         }
-
 
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -146,7 +144,6 @@ namespace Dziennik_szkolny.Controllers
             return RedirectToAction(nameof(ZarzadzajRolami));
         }
 
-
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = NazwyRoli.Admin)]
@@ -162,7 +159,6 @@ namespace Dziennik_szkolny.Controllers
             }
             string RolaAdminId = await _pobierajRole.PobierzIdRoliPoNazwieAsync(NazwyRoli.Admin);
             var wynik = await _roleService.UsunRole(RoleId, RolaAdminId);
-
 
             if (!wynik.Sukces)
             {
@@ -180,9 +176,7 @@ namespace Dziennik_szkolny.Controllers
         }
 
 
-
         /*=================Dodawanie Użytkownika==================*/
-
 
         [HttpGet]
         [Authorize(Roles = NazwyRoli.RolePanelAdministracyjnego)]
@@ -193,7 +187,6 @@ namespace Dziennik_szkolny.Controllers
             DodajUzytkownikaViewModel dodajUzytkownikaViewModel = _mapowanieUzytkownika.MapujDostepneRoleVievModel(role);
             return View("DodajUzytkownika", dodajUzytkownikaViewModel);
         }
-
 
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -223,9 +216,7 @@ namespace Dziennik_szkolny.Controllers
             return View("DodajUzytkownika", dodajUzytkownikaViewModel);
         }
 
-
         /*=================Wybór Użytkowników==================*/
-
 
         [HttpGet]
         [Authorize(Roles = NazwyRoli.RolePanelAdministracyjnego)]
@@ -235,12 +226,8 @@ namespace Dziennik_szkolny.Controllers
 
             ViewBag.Rodzice = wynik.Rodzice;
             ViewBag.Pracownicy = wynik.Pracownicy;
-
             return View();
         }
-
-
-
 
         /*=================Przygotowanie danych do edycji==================*/
 
@@ -357,7 +344,6 @@ namespace Dziennik_szkolny.Controllers
             {
                 TempData["TypWiadomosci"] = "success";
                 TempData["Wiadomosc"] = wynik.Komunikat;
-
                 return RedirectToAction(nameof(ZarzadzajUzytkownikem));
             }
 
@@ -368,9 +354,7 @@ namespace Dziennik_szkolny.Controllers
             {
                 ModelState.AddModelError(nameof(edytujUzytkownikaViewModel.Haslo), "Nieprawidłowe hasło");
             }
-
             await UzupelnijDostepneRoleAsync(edytujUzytkownikaViewModel);
-
             return View("EdytujUzytkownika", edytujUzytkownikaViewModel);
         }
 
@@ -432,11 +416,8 @@ namespace Dziennik_szkolny.Controllers
                 return RedirectToAction(nameof(ZarzadzajUzytkownikem));
             }
 
-
-
             TempData["TypWiadomosci"] = "success";
             TempData["Wiadomosc"] = "Użytkownik został usunięty.";
-
 
             return RedirectToAction(nameof(ZarzadzajUzytkownikem));
         }
