@@ -39,13 +39,17 @@ builder.Services.Configure<SecurityStampValidatorOptions>(options =>
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
     options.UseLazyLoadingProxies();
-    string connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+
+    string connectionString = builder.Configuration
+        .GetConnectionString("DefaultConnection")
+        ?? throw new InvalidOperationException("Brak connection stringa DefaultConnection.");
+
     options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
 });
 
 builder.Services.AddIdentity<LoginUzytkownika, IdentityRole>(options =>
 {
- 
+
     options.Password.RequiredLength = OgraniczeniaHasla.MinimalnaDlugosc;          // Minimalna długość hasła
     options.Password.RequireDigit = true;         // Wymagana cyfra
     options.Password.RequireLowercase = true;     // Wymagana mała litera
@@ -117,7 +121,7 @@ using (var scope = app.Services.CreateScope())
         var seeder = scope.ServiceProvider.GetRequiredService<IDodajDaneStartowe>();
         var serwis = scope.ServiceProvider.GetRequiredService<IPobierajUzytkownika>();
 
-        if(!await serwis.CzyIstniejaUzytkownicyAsync())
+        if (!await serwis.CzyIstniejaUzytkownicyAsync())
         {
             await seeder.DodajDaneStartoweAsync();
         }

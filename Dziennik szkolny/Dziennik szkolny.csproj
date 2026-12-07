@@ -5,6 +5,7 @@
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<RootNamespace>Dziennik_szkolny</RootNamespace>
+		<UserSecretsId>c041ae81-b56e-44b3-b0fa-c1e81b88c642</UserSecretsId>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -21,7 +22,6 @@
 		</PackageReference>
 
 		<PackageReference Include="Microsoft.EntityFrameworkCore.Proxies" Version="9.0.18" />
-
 
 		<PackageReference Include="Pomelo.EntityFrameworkCore.MySql" Version="9.0.0" />
 

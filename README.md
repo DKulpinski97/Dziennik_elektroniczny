@@ -17,13 +17,28 @@ System zarządzania użytkownikami i rolami w środowisku szkolnym z wielopoziom
 
 ## Jak uruchomić projekt
 
-**Wymagania:** .NET 10 SDK, MySQL Server, narzędzie `dotnet-ef`.
+**Wymagania:** .NET 10 SDK, MySQL Server (np. MariaDB z pakietu XAMPP), narzędzie `dotnet-ef`.
 
 1. Sklonuj repozytorium.
-2. W `Dziennik szkolny/appsettings.json` ustaw `ConnectionStrings:DefaultConnection`. Wartość domyślna wskazuje lokalny serwer (`server=localhost;port=3306;database=dziennik;user=root;password=`) i jest przeznaczona wyłącznie do środowiska deweloperskiego.
-3. Utwórz schemat bazy z migracji: `dotnet ef database update --project "Dziennik szkolny"`.
-4. Uruchom aplikację: `dotnet run --project "Dziennik szkolny"`. Przy pierwszym starcie na pustej bazie aplikacja zasila ją danymi startowymi; przy kolejnych startach dane startowe nie są ponownie dodawane.
-5. Zaloguj się jednym z kont demonstracyjnych (niżej).
+2. Utwórz bazę i osobne konto dla aplikacji (jako administrator serwera MySQL, w miejsce `<hasło>` wpisz własne hasło):
+
+   ```sql
+   CREATE DATABASE IF NOT EXISTS dziennik CHARACTER SET utf8mb4;
+   CREATE USER IF NOT EXISTS 'dziennik_app'@'localhost' IDENTIFIED BY '<hasło>';
+   GRANT ALL PRIVILEGES ON dziennik.* TO 'dziennik_app'@'localhost';
+   FLUSH PRIVILEGES;
+   ```
+
+3. Hasło do bazy nie jest zapisane w repozytorium: `appsettings.json` zawiera connection string bez hasła. Ustaw pełny connection string w User Secrets, w folderze projektu `Dziennik szkolny`:
+
+   ```
+   dotnet user-secrets set "ConnectionStrings:DefaultConnection" "server=localhost;port=3306;database=dziennik;user=dziennik_app;password=<hasło>;SslMode=Preferred"
+   ```
+
+   User Secrets są wczytywane tylko w środowisku Development (profile `http` i `https` w `launchSettings.json` je ustawiają). W innym środowisku podaj connection string zmienną środowiskową `ConnectionStrings__DefaultConnection`. Bez hasła w sekretach aplikacja zgłosi błąd logowania do bazy (`Access denied ... using password: NO`).
+4. Utwórz schemat bazy z migracji: `dotnet ef database update --project "Dziennik szkolny"` (narzędzie `dotnet ef` domyślnie działa w środowisku Development, więc czyta te same sekrety).
+5. Uruchom aplikację: `dotnet run --project "Dziennik szkolny"`. Przy pierwszym starcie na pustej bazie aplikacja zasila ją danymi startowymi; przy kolejnych startach dane startowe nie są ponownie dodawane.
+6. Zaloguj się jednym z kont demonstracyjnych (niżej).
 
 ## Konta demonstracyjne
 
