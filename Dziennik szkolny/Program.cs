@@ -103,6 +103,11 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.ExpireTimeSpan = TimeSpan.FromMinutes(5);
     options.SlidingExpiration = true;
 });
+builder.Services.Configure<IdentityOptions>(options =>
+{
+    options.User.RequireUniqueEmail = true;
+    options.User.AllowedUserNameCharacters = ZasadyLogowania.DozwoloneZnaki;
+});
 
 var app = builder.Build();
 using (var scope = app.Services.CreateScope())
