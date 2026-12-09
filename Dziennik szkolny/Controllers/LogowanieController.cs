@@ -27,7 +27,6 @@ namespace Dziennik_szkolny.Controllers
             return View();
         }
         [HttpPost]
-        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(Login Login, string? returnUrl = null)
         {
             if (!ModelState.IsValid)

@@ -65,7 +65,8 @@ Celem było praktyczne zastosowanie zasad bezpiecznego dostępu do danych (broke
 
 - kontrola dostępu na poziomie zasobu, nie tylko roli, przy podglądzie, edycji i usuwaniu użytkowników
 - ochrona przed podniesieniem uprawnień: użytkownik nie przypisze roli spoza swojego zakresu
-- token anty-CSRF na logowaniu i na akcjach zmieniających dane w panelu administracyjnym
+- ochrona przed CSRF: tokeny anty-CSRF weryfikowane globalnie (`AutoValidateAntiforgeryToken`) dla wszystkich żądań zmieniających dane (POST, PUT, PATCH, DELETE), czyli w panelu, na logowaniu, przy wylogowaniu i w Web API ról
+- ciasteczka uwierzytelniania i anty-CSRF poza środowiskiem deweloperskim są przesyłane wyłącznie przez HTTPS (`SecurePolicy = Always`); w środowisku Development dopuszczono HTTP, aby można było testować lokalnie
 - ochrona przed open redirect (`Url.IsLocalUrl` + `LocalRedirect`)
 - blokada konta i wymagania siły hasła włączone w konfiguracji Identity
 
@@ -73,26 +74,26 @@ Celem było praktyczne zastosowanie zasad bezpiecznego dostępu do danych (broke
 
 - Komunikat o blokadzie konta ujawnia, że takie konto istnieje, i pozwala celowo zablokować cudze konto. To kompromis na rzecz czytelności dla użytkownika.
 - Konto `SuperAdmin` jest chronione przez hierarchię: żadna rola nim nie zarządza, a rolą `Admin` zarządza tylko `SuperAdmin`.
-- Akcja wylogowania nie wymaga tokenu anty-CSRF. Skutkiem takiego ataku byłoby wyłącznie wymuszone wylogowanie użytkownika, bez dostępu do konta lub danych.
+- Web API ról uwierzytelnia się ciasteczkiem, więc wywołania spoza przeglądarki (`curl`, narzędzia testowe) muszą dodatkowo obsłużyć token anty-CSRF (opis w sekcji „Web API ról”). Dla klientów nie-przeglądarkowych typowe jest uwierzytelnianie tokenem bearer, które nie wymaga ochrony CSRF; zmiana mechanizmu uwierzytelniania wykracza poza zakres tego projektu.
 - Ochrona przed bezpośrednią edycją bazy danych jest poza zakresem aplikacji (wymaga dostępu do całego systemu); właściwą odpowiedzią są logi działań administratorów.
 
 **Zasada kont administracyjnych.** Konta administracyjne powinny być oddzielone od kont codziennych, imienne (a nie wspólne), z rozdzieleniem obowiązków (`SuperAdmin` zarządza administratorami, `Admin` rolami szkolnymi) i z niezależnością awaryjną (reguła ostatniego administratora). Wspólne konta `Admin` i `SuperAdmin` w danych startowych są wyjątkiem demonstracyjnym.
 
 ## Web API ról
 
-Kontroler `RoleApiController` (`/api/role`) udostępnia zarządzanie rolami przez REST. Wymaga zalogowania z rolą Admin (ciasteczko Identity `.AspNetCore.Identity.Application`).
+Kontroler `RoleApiController` (`/api/role`) udostępnia zarządzanie rolami przez REST. Wymaga zalogowania z rolą Admin (ciasteczko Identity `.AspNetCore.Identity.Application`). Żądania zmieniające dane (POST, DELETE) wymagają dodatkowo tokenu anty-CSRF w nagłówku `RequestVerificationToken`, ponieważ ochrona jest włączona dla całej aplikacji.
 
 | Metoda | Adres | Opis | Odpowiedzi |
 |---|---|---|---|
 | GET | `/api/role` | lista ról, którymi zarządza zalogowany Admin | 200, 401 |
 | GET | `/api/role/{id}` | rola po Id | 200, 404, 401 |
 | POST | `/api/role` | dodanie roli, ciało: `{"nazwa":"it specjalista"}` | 201 (nagłówek `Location`, treść `{id, nazwa}`), 400, 409, 401 |
-| DELETE | `/api/role/{id}` | usunięcie roli | 204, 404, 409, 401 |
+| DELETE | `/api/role/{id}` | usunięcie roli | 204, 400, 404, 409, 401 |
 
 Zasady odpowiedzi:
 
-- 401: brak uwierzytelnienia (bez ciasteczka). Inna rola niż Admin (np. SuperAdmin) dostaje 403, co wynika z atrybutu `[Authorize(Roles = Admin)]` i nie było sprawdzane ręcznie.
-- 400: nazwa nie spełnia reguł (2 do 50 znaków po przycięciu, pole wymagane); walidacja modelu zatrzymuje żądanie, zanim wykona się logika serwisu.
+- 401: brak uwierzytelnienia (bez ciasteczka). Inna rola niż Admin (np. SuperAdmin) dostaje 403, co wynika z atrybutu `[Authorize(Roles = Admin)]` i nie było sprawdzane ręcznie. Uwierzytelnianie jest sprawdzane przed tokenem anty-CSRF, więc żądanie bez sesji dostaje 401, nie 400.
+- 400: nazwa nie spełnia reguł (2 do 50 znaków po przycięciu, pole wymagane); walidacja modelu zatrzymuje żądanie, zanim wykona się logika serwisu. Kod 400 zwraca też brak lub nieprawidłowy token anty-CSRF w żądaniu POST lub DELETE.
 - 404: rola nie istnieje lub nie jest zarządzana przez zalogowanego Admina (rola spoza zakresu jest ukrywana, nie ujawniamy jej istnienia).
 - 409: konflikt biznesowy (rola o takiej nazwie już istnieje, rola systemowa, rola będąca jedyną rolą użytkownika, rola w hierarchii).
 - Nazwa roli jest normalizowana tak jak w panelu („it specjalista” daje `ItSpecjalista`, „NOWA” daje `Nowa`, „nowaRola” daje `NowaRola`); odpowiedź 201 zawiera nazwę faktycznie zapisaną.
@@ -106,7 +107,21 @@ curl.exe -k -i -H "Cookie: .AspNetCore.Identity.Application=WARTOSC" https://loc
 
 Ciasteczko wygasa po 5 minutach bezczynności. Zmiana hasła lub ról użytkownika unieważnia jego sesję, więc po takiej zmianie trzeba zalogować się ponownie i użyć nowej wartości ciasteczka.
 
-Testy ręczne (`curl`, localhost, 11.11.2026), wszystkie zgodne z oczekiwaniem:
+Zapytania GET wymagają tylko ciasteczka. Zapytania POST i DELETE wymagają dodatkowo tokenu anty-CSRF. Token jest związany z zalogowanym użytkownikiem, więc trzeba go pobrać po zalogowaniu, ze strony dostępnej dla Admina (token z ekranu logowania jest anonimowy i po zalogowaniu daje 400). Przykład w PowerShellu na profilu `http` (`http://localhost:5009`); hasło konta Admin jest w pliku `Dane logowania do systemu.txt`:
+
+```powershell
+$b = "http://localhost:5009"
+$r = Invoke-WebRequest "$b/Logowanie/Login" -SessionVariable s -UseBasicParsing
+$t = [regex]::Match($r.Content, 'name="__RequestVerificationToken"[^>]*value="([^"]+)"').Groups[1].Value
+Invoke-WebRequest "$b/" -Method Post -WebSession $s -UseBasicParsing -Body @{ LoginUzytkownika = 'Admin'; HasloUzytkownika = '<hasło>'; __RequestVerificationToken = $t }
+$r2 = Invoke-WebRequest "$b/Admin/ZarzadzajRolami" -WebSession $s -UseBasicParsing
+$t2 = [regex]::Match($r2.Content, 'name="__RequestVerificationToken"[^>]*value="([^"]+)"').Groups[1].Value
+Invoke-RestMethod "$b/api/role" -Method Post -WebSession $s -ContentType 'application/json' -Headers @{ RequestVerificationToken = $t2 } -Body '{"nazwa":"test rola"}'
+```
+
+Token podawaj w parametrze `-Headers` przy każdym żądaniu. Nie zapisuj go w `$s.Headers`: nagłówki sesji są dodawane do każdego żądania, więc test „bez tokenu” również by go zawierał i przeszedłby niesłusznie.
+
+Testy ręczne (`curl`, localhost, 11.11.2026), wykonane przed wprowadzeniem globalnej ochrony CSRF (żądania bez tokenu), wszystkie zgodne z oczekiwaniem w tamtym stanie:
 
 | Przypadek | Wynik |
 |---|---|
@@ -118,6 +133,17 @@ Testy ręczne (`curl`, localhost, 11.11.2026), wszystkie zgodne z oczekiwaniem:
 | DELETE roli systemowej | 409 „Nie można usunąć roli, która jest systemowa.” |
 | DELETE roli będącej jedyną rolą użytkownika | 409 „Nie można usunąć roli, która jest jedyną rolą użytkownika.” |
 | dowolne żądanie bez ciasteczka | 401 |
+
+Testy ręczne po wprowadzeniu ochrony CSRF (PowerShell, profil `http`, 09.12.2026):
+
+| Przypadek | Wynik |
+|---|---|
+| POST `/api/role` z sesją i tokenem w nagłówku | 201, rola zapisana (`test rola` daje `TestRola`) |
+| POST `/api/role` z sesją, bez tokenu | 400 |
+| DELETE `/api/role/{id}` z sesją i tokenem | rola usunięta, odpowiedź bez treści |
+| ten sam DELETE ponownie | 404 |
+| POST `/api/role` bez sesji (bez ciasteczek) | 401 (uwierzytelnianie przed tokenem) |
+| POST `/Logowanie/Wyloguj` z sesją, bez tokenu | 400 |
 
 ## Architektura
 
@@ -156,7 +182,7 @@ Testy jednostkowe (xUnit, Moq) obejmują walidację danych użytkownika (w tym s
 - Panel nie pozwala tworzyć relacji hierarchii między rolami; powstają one tylko z danych startowych.
 - Po zmianie hasła lub ról użytkownika jego sesja jest unieważniana; walidacja stempla zabezpieczeń odbywa się przy każdym żądaniu, co dodaje zapytania do bazy (kompromis na korzyść bezpieczeństwa w projekcie demonstracyjnym).
 - Dane startowe, w tym konta demonstracyjne ze wspólnym hasłem, są dodawane do każdej pustej bazy, w każdym środowisku (także produkcyjnym); aktualizacja bazy po zmianie danych startowych wymaga jej odtworzenia.
-- Web API ról nie ma testów automatycznych (tylko ręczne zapytania `curl`); odpowiedź 403 dla roli innej niż Admin wynika z atrybutu autoryzacji i nie była sprawdzana ręcznie.
+- Web API ról nie ma testów automatycznych (tylko ręczne zapytania `curl` i PowerShell); odpowiedź 403 dla roli innej niż Admin wynika z atrybutu autoryzacji i nie była sprawdzana ręcznie.
 
 ## Planowane dalsze prace
 
