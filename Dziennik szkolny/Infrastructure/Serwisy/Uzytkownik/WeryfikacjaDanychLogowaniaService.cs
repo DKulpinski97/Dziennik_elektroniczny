@@ -10,9 +10,6 @@ namespace Dziennik_szkolny.Infrastructure.Serwisy.Uzytkownik
     public class WeryfikacjaDanychLogowaniaService : IWeryfikacjaDanychLogowania
     {
         private readonly UserManager<LoginUzytkownika> _userManager;
-
-
-
         public WeryfikacjaDanychLogowaniaService(UserManager<LoginUzytkownika> userManager)
         {
             _userManager = userManager;
@@ -26,23 +23,29 @@ namespace Dziennik_szkolny.Infrastructure.Serwisy.Uzytkownik
             return istnieje;
         }
 
+        public Task<bool> CzyIstniejeEmailAsync(string email)
+        {
+            return CzyEmailZajetyAsync(email, null);
+        }
 
+        public Task<bool> CzyIstniejeInnyEmailAsync(string email, string idUzytkownika)
+        {
+            return CzyEmailZajetyAsync(email, idUzytkownika);
+        }
 
-        public async Task<bool> CzyIstniejeEmailAsync(string email)
+        private Task<bool> CzyEmailZajetyAsync(string email, string? pomijaneIdUzytkownika)
         {
             var znormalizowanyEmail = _userManager.NormalizeEmail(email);
 
-
-            bool istnieje = await _userManager.Users.AnyAsync(x => x.NormalizedEmail == znormalizowanyEmail);
-            return istnieje;
+            return _userManager.Users.AnyAsync(x =>
+                x.NormalizedEmail == znormalizowanyEmail &&
+                (pomijaneIdUzytkownika == null || x.Id != pomijaneIdUzytkownika));
         }
+
         public async Task<bool> CzyIstniejeInnyLoginAsync(string login, string idUzytkownika)
         {
-            return await _userManager.Users.AnyAsync(x => x.UserName == login && x.Id != idUzytkownika);
-        }
-        public async Task<bool> CzyIstniejeInnyEmailAsync(string email, string idUzytkownika)
-        {
-            return await _userManager.Users.AnyAsync(x => x.Email == email && x.Id != idUzytkownika);
+            var znormalizowanyLogin = _userManager.NormalizeName(login);
+            return await _userManager.Users.AnyAsync(x => x.NormalizedUserName == znormalizowanyLogin && x.Id != idUzytkownika);
         }
 
         public async Task<DateTimeOffset?> PobranieDoKiedyBlokadaAsync(string login)

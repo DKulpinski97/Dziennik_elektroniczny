@@ -11,11 +11,6 @@ namespace Dziennik_szkolny.Infrastructure.Serwisy.Klasa
             _dbContext = dbContext;
         }
 
-        public async Task<int> PobieranieIdKlasyPoDacieIOznaczeniuAsync(string oznaczenie, int rokRozpoczecia)
-        {
-            var klasa = await _dbContext.Klasa.FirstOrDefaultAsync(x => x.Oznaczenie == oznaczenie && x.RokRozpoczecia == rokRozpoczecia);
-            return klasa?.IdKlasy ?? 0;
-        }
         public async Task<List<Dziennik_szkolny.Domain.Entities.Klasa>> PobierzWszystkieKlasy()
         {
             return await _dbContext.Klasa.ToListAsync();

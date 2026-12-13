@@ -1,6 +1,6 @@
 ﻿using Dziennik_szkolny.Application.Interfejsy.Role;
-using Dziennik_szkolny.Infrastructure.Identyfikatory;
-using Microsoft.AspNetCore.Identity;
+using Dziennik_szkolny.Application.ObiektyTransferuDanych;
+using Dziennik_szkolny.Domain.reguly;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 
@@ -20,111 +20,76 @@ namespace Dziennik_szkolny.Infrastructure.Serwisy.Role
             _pobierajRole = pobierajRole;
         }
 
-        public async Task<List<string>> PobierzNazwyRolKtorymiMozeZarzadzacAsync(List<string> roleZarzadzajace)
+        public async Task<List<string>> PobierzIdRolKtorymiMozeZarzadzacAsync(ClaimsPrincipal user)
         {
-            var wynik = new List<string>();
+            var roleUzytkownika = await _pobierajRole.PobierzRoleIdUzytkownikaPoIdUzytkownikaAsync(user.FindFirstValue(ClaimTypes.NameIdentifier));
 
-            foreach (var rola in roleZarzadzajace)
-            {
-                var idRoli = await _pobierajRole.PobierzIdRoliPoNazwieAsync(rola);
-
-                if (idRoli == null)
-                {
-                    continue;
-                }
-
-                var roleDoZarzadzania =
-                    await _context.UprawnieniaZarzadzaniaRola
-                        .Where(x => x.RolaZarzadzajacaId == idRoli)
-                        .Select(x => x.RolaZarzadzanaId)
-                        .ToListAsync();
-
-                wynik.AddRange(roleDoZarzadzania);
-            }
-
-            wynik = wynik.Distinct().ToList();
-
-            return await _pobierajRole.PobierzNazwyRolPoIdAsync(wynik);
+            return await _context.UprawnieniaZarzadzaniaRola
+                .Where(x => roleUzytkownika.Contains(x.RolaZarzadzajacaId))
+                .Select(x => x.RolaZarzadzanaId)
+                .Distinct()
+                .ToListAsync();
         }
 
-        public async Task<List<string>> PobierzIdRolKtorymiMozeZarzadzacAsync(List<string> roleZarzadzajace)
+        public async Task<List<DaneRoli>> PobierzRoleZarzadzanePrzezUzytkownikaAsync(ClaimsPrincipal user)
         {
-            var wynik = new List<string>();
+            var idRolDoZarzadzania =await PobierzIdRolKtorymiMozeZarzadzacAsync(user);
 
-            foreach (var rola in roleZarzadzajace)
-            {
-                var idRoli = await _pobierajRole.PobierzIdRoliPoNazwieAsync(rola);
-
-                if (idRoli == null)
+            return await _context.Roles
+                .Where(x => idRolDoZarzadzania.Contains(x.Id))
+                .OrderBy(x => x.Name)
+                .Select(x => new DaneRoli
                 {
-                    continue;
-                }
-
-                var roleDoZarzadzania =
-                    await _context.UprawnieniaZarzadzaniaRola
-                        .Where(x => x.RolaZarzadzajacaId == idRoli)
-                        .Select(x => x.RolaZarzadzanaId)
-                        .ToListAsync();
-
-                wynik.AddRange(roleDoZarzadzania);
-            }
-
-            return wynik.Distinct().ToList();
+                    Id = x.Id,
+                    Nazwa = x.Name
+                })
+                .ToListAsync();
         }
-
-        public async Task<bool> CzyMozeZarzadzacUzytkownikiemAsync(ClaimsPrincipal user, string idUzytkownika)
+        public async Task<WidzenieIZarzadzanie> CzyMozeWidziecIZarzadzacUzytkownikiemAsync(ClaimsPrincipal user, string idUzytkownika)
         {
             var (roleDoZarzadzania, roleUzytkownika) = await PobierzRoleUzytkownikaIZarzadzane(user, idUzytkownika);
-            if (roleUzytkownika == null || roleUzytkownika.Count == 0)
+            if (roleUzytkownika.Count == 0)
             {
-                return false;
+                return WidzenieIZarzadzanie.Brak;
             }
-            return roleUzytkownika.All(x => roleDoZarzadzania.Contains(x));
-        }
-
-        public async Task<bool> CzyMozeWidziecUzytkownikaAsync(ClaimsPrincipal user, string idUzytkownika)
-        {
-            var (roleDoZarzadzania, roleUzytkownika) = await PobierzRoleUzytkownikaIZarzadzane(user, idUzytkownika);
-            if (roleUzytkownika == null || roleUzytkownika.Count == 0)
+            if (roleUzytkownika.All(x => roleDoZarzadzania.Contains(x)))
             {
-                return (false);
+                return WidzenieIZarzadzanie.Zarzadzanie;
             }
-            return roleUzytkownika.Any(x => roleDoZarzadzania.Contains(x));
+            if (roleUzytkownika.Any(x => roleDoZarzadzania.Contains(x)))
+            {
+                return WidzenieIZarzadzanie.TylkoWidzenie;
+            }
+            return WidzenieIZarzadzanie.Brak;
         }
-
         public async Task<(bool CzyMoze, string Komunikat)> CzyMozeZarzadzacRolaAsync(ClaimsPrincipal user, string idRoli)
         {
-            var roleUzytkownika = await _pobierajRole.PobierzRoleUzytkownikaPoIdUzytkownikaAsync(user.FindFirstValue(ClaimTypes.NameIdentifier));
-            List<string> listaZarzadzanychRol = await PobierzIdRolKtorymiMozeZarzadzacAsync(roleUzytkownika);
-            if (listaZarzadzanychRol.Count == 0)
-            {
-                return (false, "Brak zarzadzanych rol");
-            }
-            return listaZarzadzanychRol.Contains(idRoli) ? (true, "Może zarządzać") : (false, "Nie może zarządzać");
-        }
-        
 
-        public async Task<bool> CzyRolaJestUzywanaWHierarchiiAsync(string idRoli)
-        {
-            return await _context.UprawnieniaZarzadzaniaRola.AnyAsync(x => x.RolaZarzadzajacaId == idRoli || x.RolaZarzadzanaId == idRoli);
+            var listaIdZarzadzanychRol = await PobierzIdRolKtorymiMozeZarzadzacAsync(user);
+
+            if (listaIdZarzadzanychRol.Count == 0)
+            {
+                return (false, "Brak zarządzanych ról");
+            }
+
+            return listaIdZarzadzanychRol.Contains(idRoli)
+                ? (true, "Może zarządzać")
+                : (false, "Nie może zarządzać");
         }
 
         public async Task<bool> CzyRolaMaPowiazaniaPozaAdminemAsync(string idRoli, string idAdmina)
         {
-            return await _context.UprawnieniaZarzadzaniaRola.AnyAsync(x =>
-                x.RolaZarzadzajacaId == idRoli ||
-                (x.RolaZarzadzanaId == idRoli && x.RolaZarzadzajacaId != idAdmina));
+            return await _context.UprawnieniaZarzadzaniaRola.AnyAsync(x => x.RolaZarzadzajacaId == idRoli || (x.RolaZarzadzanaId == idRoli && x.RolaZarzadzajacaId != idAdmina));
         }
 
         private async Task<(List<string> roleDoZarzadzania, List<string> roleUzytkownika)> PobierzRoleUzytkownikaIZarzadzane(ClaimsPrincipal user, string idUzytkownika)
         {
-            var roleZalogowanego = await _pobierajRole.PobierzRoleZalogowanegoUzytkownikaAsync(user);
 
-            var roleUzytkownika = await _pobierajRole.PobierzRoleUzytkownikaPoIdUzytkownikaAsync(idUzytkownika);
+            var idRolUzytkownika =await _pobierajRole.PobierzRoleIdUzytkownikaPoIdUzytkownikaAsync(idUzytkownika);
 
-            var roleDoZarzadzania = await PobierzNazwyRolKtorymiMozeZarzadzacAsync(roleZalogowanego);
+            var idRolDoZarzadzania =await PobierzIdRolKtorymiMozeZarzadzacAsync(user);
 
-            return (roleDoZarzadzania, roleUzytkownika);
+            return (idRolDoZarzadzania, idRolUzytkownika);
         }
     }
 }

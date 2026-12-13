@@ -1,13 +1,14 @@
-﻿using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+﻿using Dziennik_szkolny.Domain.reguly;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using System.ComponentModel.DataAnnotations;
-using System.Xml.Linq;
 
 namespace Dziennik_szkolny.ViewModel.Uzytkownik
 {
     public abstract class SzkieletUzytkownikaViewModel
     {
         [Required(ErrorMessage = "Login jest wymagany.")]
+        [RegularExpression(ZasadyLogowania.Wzorzec, ErrorMessage = "Login może zawierać litery (także polskie), cyfry, spację oraz znaki . _ @ + -.")]
         [MaxLength(20, ErrorMessage = "Login może mieć maksymalnie 20 znaków.")]
         public string Login { get; set; }
 
@@ -52,13 +53,13 @@ namespace Dziennik_szkolny.ViewModel.Uzytkownik
         [MaxLength(10, ErrorMessage = "Numer mieszkania może mieć maksymalnie 10 znaków.")]
         public string NrMieszkania { get; set; }
 
+        //Są to role które można przypisać użytkownikowi.
         [ValidateNever]
-        //Są to role kture można przypisać użytkownikowi.
         public List<SelectListItem> DostepneRole { get; set; } = new();
-        [MinLength(1, ErrorMessage = "Wybierz co najmniej jedną rolę.")]
 
         //Są to role które zostały przypisane użytkownikowi. Zawiera identyfikatory ról.
-        public List<string> WybraneRole { get; set; } = new();
+        [MinLength(1, ErrorMessage = "Wybierz co najmniej jedną rolę.")]
+        public List<string>? WybraneRole { get; set; } = new();
 
     }
 }

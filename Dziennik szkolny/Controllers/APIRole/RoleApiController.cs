@@ -25,7 +25,7 @@ namespace Dziennik_szkolny.Controllers.APIRole
         [HttpGet]
         public async Task<ActionResult<List<DaneRoli>>> PobierzZarzadzaneRole()
         {
-            var role = await _pobierajRole.PobierzRole(User);
+            var role = await _pobierajUprawnieniaRoli.PobierzRoleZarzadzanePrzezUzytkownikaAsync(User);
             return Ok(role);
         }
 

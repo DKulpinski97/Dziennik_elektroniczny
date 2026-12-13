@@ -58,19 +58,22 @@ namespace Dziennik_szkolny.Infrastructure.Serwisy.Uzytkownik
         {
             return await _userManager.FindByIdAsync(IdUzytkownika);
         }
-        public async Task<List<UzytkownikZRolamiDto>> PobierzUzytkownikowPoRolachAsync(List<string> role)
+       
+        private async Task<List<UzytkownikZRolamiDto>> PobierzUzytkownikowAsync(List<string> wartosci,bool szukajPoId)
         {
             var roleUzytkownikow = await (
-               from ur in _dbContext.UserRoles
-               join r in _dbContext.Roles on ur.RoleId equals r.Id
-               join u in _dbContext.Users on ur.UserId equals u.Id
-               where role.Contains(r.Name)
-               select new
-               {
-                   u.Id,
-                   Login = u.UserName,
-                   NazwaRoli = r.Name
-               }).ToListAsync();
+                from ur in _dbContext.UserRoles
+                join r in _dbContext.Roles on ur.RoleId equals r.Id
+                join u in _dbContext.Users on ur.UserId equals u.Id
+                where szukajPoId
+                    ? wartosci.Contains(r.Id)
+                    : wartosci.Contains(r.Name)
+                select new
+                {
+                    u.Id,
+                    Login = u.UserName,
+                    NazwaRoli = r.Name
+                }).ToListAsync();
 
             return roleUzytkownikow
                 .GroupBy(x => new { x.Id, x.Login })
@@ -83,18 +86,23 @@ namespace Dziennik_szkolny.Infrastructure.Serwisy.Uzytkownik
                 .ToList();
         }
 
+        public Task<List<UzytkownikZRolamiDto>> PobierzUzytkownikowPoIdRolAsync(
+            List<string> idRol)
+        {
+            return PobierzUzytkownikowAsync(idRol, true);
+        }
+
+        public Task<List<UzytkownikZRolamiDto>> PobierzUzytkownikowPoNazwachRolAsync(
+            List<string> nazwyRoli)
+        {
+            return PobierzUzytkownikowAsync(nazwyRoli, false);
+        }
+
         public async Task<bool> SprawdzCzyInformacjeUzytkownikaIstniejaPoIdUzytkownikaAsync(string idUzytkownika)
         {
             bool istnieje = await _dbContext.InformacjeUzytkownik.AnyAsync(x => x.IdUzytkownika == idUzytkownika);
             return istnieje;
 
-        }
-        public async Task<string> PobierzEmailUzytkownikaAsync(string idUzytkownika)
-        {
-            return await _userManager.Users
-                .Where(u => u.Id == idUzytkownika)
-                .Select(u => u.NormalizedEmail)
-                .FirstOrDefaultAsync();
         }
         public async Task<bool> CzyPeselIstniejeAsync(string pesel)
         {
