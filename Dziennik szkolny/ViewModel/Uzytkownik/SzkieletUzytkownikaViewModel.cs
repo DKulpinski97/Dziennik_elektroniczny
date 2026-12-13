@@ -1,13 +1,14 @@
-﻿using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+﻿using Dziennik_szkolny.Domain.reguly;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using System.ComponentModel.DataAnnotations;
-using System.Xml.Linq;
 
 namespace Dziennik_szkolny.ViewModel.Uzytkownik
 {
     public abstract class SzkieletUzytkownikaViewModel
     {
         [Required(ErrorMessage = "Login jest wymagany.")]
+        [RegularExpression(ZasadyLogowania.Wzorzec, ErrorMessage = "Login może zawierać litery (także polskie), cyfry, spację oraz znaki . _ @ + -.")]
         [MaxLength(20, ErrorMessage = "Login może mieć maksymalnie 20 znaków.")]
         public string Login { get; set; }
 

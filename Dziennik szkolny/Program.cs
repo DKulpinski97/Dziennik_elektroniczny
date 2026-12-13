@@ -21,14 +21,12 @@ using Dziennik_szkolny.Infrastructure.Serwisy.Role;
 using Dziennik_szkolny.Infrastructure.Serwisy.Uczen;
 using Dziennik_szkolny.Infrastructure.Serwisy.Uzytkownik;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 
 var builder = WebApplication.CreateBuilder(args);
 
-
-// MVC
-builder.Services.AddControllersWithViews();
 // rest cookie
 builder.Services.Configure<SecurityStampValidatorOptions>(options =>
 {
@@ -39,13 +37,17 @@ builder.Services.Configure<SecurityStampValidatorOptions>(options =>
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
     options.UseLazyLoadingProxies();
-    string connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+
+    string connectionString = builder.Configuration
+        .GetConnectionString("DefaultConnection")
+        ?? throw new InvalidOperationException("Brak connection stringa DefaultConnection.");
+
     options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
 });
 
 builder.Services.AddIdentity<LoginUzytkownika, IdentityRole>(options =>
 {
- 
+
     options.Password.RequiredLength = OgraniczeniaHasla.MinimalnaDlugosc;          // Minimalna długość hasła
     options.Password.RequireDigit = OgraniczeniaHasla.RequireDigit;         // Wymagana cyfra
     options.Password.RequireLowercase = OgraniczeniaHasla.RequireLowercase;     // Wymagana mała litera
@@ -92,15 +94,55 @@ builder.Services.AddScoped<IPobierajUcznia, PobierajUczniaService>();
 builder.Services.AddScoped<IPobierajPrzedmiot, PobierajPrzedmiot>();
 builder.Services.AddScoped<IPobierajWpisPlanu, PobierajWpisPlanuService>();
 
+// Wspólna polityka bezpieczeństwa ciasteczek.
+// Development: dopuszcza HTTP i HTTPS.
+// Production: wymaga HTTPS.
+var securePolicy = builder.Environment.IsDevelopment()
+    ? CookieSecurePolicy.SameAsRequest
+    : CookieSecurePolicy.Always;
 
-// Konfiguracja ciasteczka Identity
 builder.Services.ConfigureApplicationCookie(options =>
 {
+    // Adres przekierowania dla niezalogowanego użytkownika.
     options.LoginPath = "/Logowanie/Login";
+
+    // Adres przekierowania dla użytkownika bez wymaganych uprawnień.
     options.AccessDeniedPath = "/Logowanie/BrakDostepu";
 
+    // Czas ważności ciasteczka uwierzytelniającego.
     options.ExpireTimeSpan = TimeSpan.FromMinutes(5);
+
+    // Odświeża czas ważności ciasteczka podczas aktywności użytkownika.
     options.SlidingExpiration = true;
+
+    // Określa, czy ciasteczko może być przesyłane przez HTTP.
+    options.Cookie.SecurePolicy = securePolicy;
+});
+
+// Rejestracja obsługi kontrolerów MVC i widoków Razor.
+builder.Services.AddControllersWithViews(options =>
+{
+    // Automatyczna weryfikacja tokenu anty-CSRF dla metod
+    // zmieniających stan aplikacji (POST, PUT, DELETE).
+    // Brak lub nieprawidłowy token powoduje odrzucenie żądania.
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+});
+
+// Konfiguracja zasad dotyczących kont użytkowników Identity.
+builder.Services.Configure<IdentityOptions>(options =>
+{
+    // Wymusza unikalność adresu e-mail wśród użytkowników.
+    options.User.RequireUniqueEmail = true;
+
+    // Określa znaki dozwolone w nazwie użytkownika.
+    options.User.AllowedUserNameCharacters = ZasadyLogowania.DozwoloneZnaki;
+});
+
+// Konfiguracja ciasteczka przechowującego token anty-CSRF.
+builder.Services.AddAntiforgery(options =>
+{
+    // Stosuje tę samą politykę HTTPS co ciasteczko Identity.
+    options.Cookie.SecurePolicy = securePolicy;
 });
 
 var app = builder.Build();
@@ -111,7 +153,7 @@ using (var scope = app.Services.CreateScope())
         var seeder = scope.ServiceProvider.GetRequiredService<IDodajDaneStartowe>();
         var serwis = scope.ServiceProvider.GetRequiredService<IPobierajUzytkownika>();
 
-        if(!await serwis.CzyIstniejaUzytkownicyAsync())
+        if (!await serwis.CzyIstniejaUzytkownicyAsync())
         {
             await seeder.DodajDaneStartoweAsync();
         }

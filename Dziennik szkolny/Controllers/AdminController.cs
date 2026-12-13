@@ -61,6 +61,7 @@ namespace Dziennik_szkolny.Controllers
 
             return View("MenuRol", widokRoliViewModel);
         }
+
         [HttpGet]
         [Authorize(Roles = NazwyRoli.Admin)]
         public async Task<IActionResult> ZarzadzajRolami()
@@ -77,7 +78,6 @@ namespace Dziennik_szkolny.Controllers
         }
 
         [HttpPost]
-        [ValidateAntiForgeryToken]
         [Authorize(Roles = NazwyRoli.Admin)]
         public async Task<IActionResult> DodajRole(string nazwaRoli)
         {
@@ -107,7 +107,6 @@ namespace Dziennik_szkolny.Controllers
         }
 
         [HttpPost]
-        [ValidateAntiForgeryToken]
         [Authorize(Roles = NazwyRoli.Admin)]
         public async Task<IActionResult> ZmienNazweRoli(string RoleId, string NowaNazwaRoli, string StaraNazwaRoli)
         {
@@ -145,7 +144,6 @@ namespace Dziennik_szkolny.Controllers
         }
 
         [HttpPost]
-        [ValidateAntiForgeryToken]
         [Authorize(Roles = NazwyRoli.Admin)]
         public async Task<IActionResult> UsunRole(string RoleId)
         {
@@ -175,7 +173,6 @@ namespace Dziennik_szkolny.Controllers
             return RedirectToAction(nameof(ZarzadzajRolami));
         }
 
-
         /*=================Dodawanie Użytkownika==================*/
 
         [HttpGet]
@@ -189,7 +186,6 @@ namespace Dziennik_szkolny.Controllers
         }
 
         [HttpPost]
-        [ValidateAntiForgeryToken]
         [Authorize(Roles = NazwyRoli.RolePanelAdministracyjnego)]
         public async Task<IActionResult> DodajUzytkownika(DodajUzytkownikaViewModel dodajUzytkownikaViewModel)
         {
@@ -231,7 +227,6 @@ namespace Dziennik_szkolny.Controllers
 
         /*=================Przygotowanie danych do edycji==================*/
 
-
         [HttpGet]
         [Authorize(Roles = NazwyRoli.RolePanelAdministracyjnego)]
         public async Task<IActionResult> PrzygotujUzytkownikaDoEdycji(string idUzytkownika)
@@ -272,7 +267,6 @@ namespace Dziennik_szkolny.Controllers
         }
 
         [HttpPost]
-        [ValidateAntiForgeryToken]
         [Authorize(Roles = NazwyRoli.RolePanelAdministracyjnego)]
         public async Task<IActionResult> EdytujDaneUzytkownika(EdytujUzytkownikaViewModel edytujUzytkownikaViewModel)
         {
@@ -357,12 +351,9 @@ namespace Dziennik_szkolny.Controllers
             await UzupelnijDostepneRoleAsync(edytujUzytkownikaViewModel);
             return View("EdytujUzytkownika", edytujUzytkownikaViewModel);
         }
-
         /*=================Usuwanie użytkownika==================*/
 
-
         [HttpPost]
-        [ValidateAntiForgeryToken]
         [Authorize(Roles = NazwyRoli.RolePanelAdministracyjnego)]
         public async Task<IActionResult> UsunUzytkownika(string idUzytkownika)
         {

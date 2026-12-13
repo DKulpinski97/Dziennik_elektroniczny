@@ -14,12 +14,12 @@ namespace Dziennik_szkolny.Tests.Application.Walidacja.Uzytkownik
         [InlineData("50053200001")]      // poprawny miesiąc, niepoprawny dzień (32)
         [InlineData("0025151234A")]      // 11 znaków, litera zamiast cyfry
         [InlineData("\u0660\u0661\u0662\u0665\u0661\u0665\u0661\u0662\u0663\u0664\u0665")] // cyfry Unicode zamiast ASCII
-        public void CzyPoprawnyPesel_SprawdzaPoprawnoscWartosci_ZwracaFalse(string wartość)
+        public void CzyPoprawnyPesel_SprawdzaPoprawnoscWartosci_ZwracaFalse(string wartosc)
         {
             // Arrange
             WalidacjaDanychUzytkownika walidacja = new WalidacjaDanychUzytkownika();
             // Act
-            bool wynik = walidacja.CzyPoprawnyPesel(wartość);
+            bool wynik = walidacja.CzyPoprawnyPesel(wartosc);
             // Assert
             Assert.False(wynik);
         }
