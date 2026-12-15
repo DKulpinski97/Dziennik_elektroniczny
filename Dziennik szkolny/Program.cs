@@ -27,7 +27,9 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// rest cookie
+// Weryfikacja security stamp przy każdym żądaniu (domyślnie co 30 minut):
+// zmiana hasła lub ról albo usunięcie konta unieważnia sesję od razu,
+// kosztem dodatkowego zapytania do bazy przy każdym żądaniu.
 builder.Services.Configure<SecurityStampValidatorOptions>(options =>
 {
     options.ValidationInterval = TimeSpan.Zero;
