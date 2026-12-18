@@ -51,7 +51,7 @@ namespace Dziennik_szkolny.Infrastructure.Serwisy.Uzytkownik
         public async Task<DateTimeOffset?> PobranieDoKiedyBlokadaAsync(string login)
         {
             var user = await _userManager.FindByNameAsync(login);
-            if(user == null)
+            if (user == null)
             {
                 return null;
             }

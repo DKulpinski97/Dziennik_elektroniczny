@@ -14,5 +14,6 @@ namespace Dziennik_szkolny.Application.Interfejsy.Uzytkownik
         Task<bool> UsunWszystkieRoleUzytkownikowiAsync(string login);
         Task<(bool Stan, string komunikat)> UsunUzytkownika(string idUzytkownika);
         Task<bool> AktualizujSecurityStampAsync(string idUzytkownika);
+        Task<(bool Stan, string Komunikat)> ZmienHasloUzytkownikaAsync(string idUzytkownika, string obecneHaslo, string noweHaslo);
     }
 }

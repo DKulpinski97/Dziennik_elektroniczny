@@ -1,4 +1,5 @@
-﻿// Please see documentation at https://learn.microsoft.com/aspnet/core/client-side/bundling-and-minification
-// for details on configuring this project to bundle and minify static web assets.
-
-// Write your JavaScript code.
+﻿function pokazHaslo(button) {
+  const input = button.parentElement.querySelector("input");
+  input.type = input.type === "password" ? "text" : "password";
+  button.textContent = input.type === "password" ? "Pokaż" : "Ukryj";
+}

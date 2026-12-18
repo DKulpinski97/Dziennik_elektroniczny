@@ -1,6 +1,7 @@
 ﻿using Dziennik_szkolny.Application.Interfejsy.Role;
 using Dziennik_szkolny.Application.Interfejsy.Uzytkownik;
 using Dziennik_szkolny.Domain.Entities;
+using Dziennik_szkolny.Domain.Komunikaty;
 using Dziennik_szkolny.ViewModel.Uzytkownik;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,11 +14,14 @@ namespace Dziennik_szkolny.Controllers
     {
         private readonly IPobierajUzytkownika _pobierajUzytkownika;
         private readonly IPobierajRole _pobierajRole;
+        private readonly IZarzadzajUzytkownikem _zarzadzajUzytkownikem;
 
-        public UzytkownikController(IPobierajUzytkownika pobierajUzytkownika, IPobierajRole pobierajRole)
+
+        public UzytkownikController(IPobierajUzytkownika pobierajUzytkownika, IPobierajRole pobierajRole, IZarzadzajUzytkownikem zarzadzajUzytkownikem)
         {
             _pobierajUzytkownika = pobierajUzytkownika;
             _pobierajRole = pobierajRole;
+            _zarzadzajUzytkownikem = zarzadzajUzytkownikem;
         }
 
         [HttpGet]
@@ -41,6 +45,43 @@ namespace Dziennik_szkolny.Controllers
                 PosiadaneRole = nazwyRol.OrderBy(r => r).ToList()
             };
             return View(daneOsoboweViewModel);
+        }
+        [HttpGet]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public IActionResult ZmianaWlasnegoHasla()
+        {
+            return View(new ZmianaWlasnegoHaslaViewModel());
+        }
+        [HttpPost]
+        public async Task<IActionResult> ZmianaWlasnegoHasla(ZmianaWlasnegoHaslaViewModel zmianaWlasnegoHaslaViewModel)
+        {
+            var uzytkownikId = User.FindFirst(ClaimTypes.NameIdentifier).Value;
+
+            if (!ModelState.IsValid)
+            {
+                ViewData["TypWiadomosci"] = "danger";
+                ViewData["Wiadomosc"] = KomunikatyIdentity.BledneDane;
+                return View(zmianaWlasnegoHaslaViewModel);
+            }
+
+            var wynik = await _zarzadzajUzytkownikem.ZmienHasloUzytkownikaAsync(uzytkownikId, zmianaWlasnegoHaslaViewModel.ObecneHaslo, zmianaWlasnegoHaslaViewModel.NoweHaslo);
+            if (!wynik.Stan)
+            {
+                if (wynik.Komunikat.Contains(KomunikatyIdentity.ZostalesZablokowany))
+                {
+                    TempData["TypWiadomosci"] = "danger";
+                    TempData["Wiadomosc"] = wynik.Komunikat;
+                    return RedirectToAction("Login", "Logowanie");
+                }
+
+                ViewData["TypWiadomosci"] = "danger";
+                ViewData["Wiadomosc"] = wynik.Komunikat;
+                return View(zmianaWlasnegoHaslaViewModel);
+            }
+
+            TempData["TypWiadomosci"] = "success";
+            TempData["Wiadomosc"] = wynik.Komunikat;
+            return RedirectToAction("Index", "Home");
         }
     }
 }

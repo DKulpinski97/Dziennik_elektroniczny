@@ -10,10 +10,13 @@ using Dziennik_szkolny.Infrastructure.Serwisy;
 using Dziennik_szkolny.Infrastructure.Serwisy.Role;
 using Dziennik_szkolny.Infrastructure.Serwisy.Uzytkownik;
 using Dziennik_szkolny.ViewModel.Uzytkownik;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using System.Security.Claims;
@@ -50,24 +53,26 @@ namespace Dziennik_szkolny.Tests
                 new IdentityErrorDescriber(),
                 NullLogger<RoleManager<IdentityRole>>.Instance);
 
+            var identityOptions = Options.Create(new IdentityOptions
+            {
+                Password =
+                {
+                    RequiredLength = OgraniczeniaHasla.MinimalnaDlugosc,
+                    RequireDigit = OgraniczeniaHasla.RequireDigit,
+                    RequireLowercase = OgraniczeniaHasla.RequireLowercase,
+                    RequireUppercase = OgraniczeniaHasla.RequireUppercase,
+                    RequireNonAlphanumeric = OgraniczeniaHasla.RequireNonAlphanumeric
+                },
+                User =
+                {
+                    RequireUniqueEmail = true,
+                    AllowedUserNameCharacters = ZasadyLogowania.DozwoloneZnaki
+                }
+            });
+
             _userManager = new UserManager<LoginUzytkownika>(
                 new UserStore<LoginUzytkownika>(_kontekst),
-                Options.Create(new IdentityOptions
-                {
-                    Password =
-                    {
-                        RequiredLength = OgraniczeniaHasla.MinimalnaDlugosc,
-                        RequireDigit = OgraniczeniaHasla.RequireDigit,
-                        RequireLowercase = OgraniczeniaHasla.RequireLowercase,
-                        RequireUppercase = OgraniczeniaHasla.RequireUppercase,
-                        RequireNonAlphanumeric = OgraniczeniaHasla.RequireNonAlphanumeric
-                    },
-                    User =
-                    {
-                        RequireUniqueEmail = true,
-                        AllowedUserNameCharacters = ZasadyLogowania.DozwoloneZnaki
-                    }
-                }),
+                identityOptions,
                 new PasswordHasher<LoginUzytkownika>(),
                 new IUserValidator<LoginUzytkownika>[]
                 {
@@ -82,12 +87,41 @@ namespace Dziennik_szkolny.Tests
                 null,
                 NullLogger<UserManager<LoginUzytkownika>>.Instance);
 
+            var httpContext = new DefaultHttpContext
+            {
+                RequestServices = new ServiceCollection()
+                .AddAuthentication()
+                .Services
+                .BuildServiceProvider()
+            };
+            var httpContextAccessor = new HttpContextAccessor
+            {
+                HttpContext = httpContext
+            };
+
+            var claimsFactory = new UserClaimsPrincipalFactory<LoginUzytkownika>(
+                _userManager,
+                identityOptions);
+
+            var signInManager = new SignInManager<LoginUzytkownika>(
+                _userManager,
+                httpContextAccessor,
+                claimsFactory,
+                identityOptions,
+                NullLogger<SignInManager<LoginUzytkownika>>.Instance,
+                new AuthenticationSchemeProvider(
+                    Options.Create(new AuthenticationOptions())),
+                new DefaultUserConfirmation<LoginUzytkownika>());
+
             var pobierajRole = new PobierajRoleService(roleManager, _kontekst);
 
             _sut = new ObslugaUzytkownika(
                 new WeryfikacjaDanychLogowaniaService(_userManager),
                 pobierajRole,
-                new ZarzadzajUzytkownikemService(_userManager, _kontekst),
+                new ZarzadzajUzytkownikemService(
+                    _userManager,
+                    _kontekst,
+                    signInManager),
                 new PobierajUzytkownikaService(_userManager, _kontekst),
                 new WalidacjaDanychUzytkownika(),
                 new JednostkaPracy(_kontekst),

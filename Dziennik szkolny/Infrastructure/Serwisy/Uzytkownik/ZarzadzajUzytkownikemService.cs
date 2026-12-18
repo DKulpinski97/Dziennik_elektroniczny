@@ -1,6 +1,6 @@
-﻿using Dziennik_szkolny.Application.Interfejsy.Role;
-using Dziennik_szkolny.Application.Interfejsy.Uzytkownik;
+﻿using Dziennik_szkolny.Application.Interfejsy.Uzytkownik;
 using Dziennik_szkolny.Domain.Entities;
+using Dziennik_szkolny.Domain.Komunikaty;
 using Dziennik_szkolny.Infrastructure.Identyfikatory;
 using Dziennik_szkolny.ViewModel.Uzytkownik;
 using Microsoft.AspNetCore.Identity;
@@ -14,11 +14,13 @@ namespace Dziennik_szkolny.Infrastructure.Serwisy.Uzytkownik
 
         private readonly UserManager<LoginUzytkownika> _userManager;
         private readonly AppDbContext _dbContext;
+        private readonly SignInManager<LoginUzytkownika> _signInManager;
 
-        public ZarzadzajUzytkownikemService(UserManager<LoginUzytkownika> userManager,  AppDbContext dbContext)
+        public ZarzadzajUzytkownikemService(UserManager<LoginUzytkownika> userManager, AppDbContext dbContext, SignInManager<LoginUzytkownika> signInManager)
         {
             _userManager = userManager;
             _dbContext = dbContext;
+            _signInManager = signInManager;
         }
 
         public async Task<bool> DodajUzytkownikaAsync(DodajUzytkownikaViewModel model)
@@ -132,7 +134,7 @@ namespace Dziennik_szkolny.Infrastructure.Serwisy.Uzytkownik
             try
             {
                 var uzytkownik = await _userManager.FindByIdAsync(idUzytkownika);
-                if(uzytkownik ==null)
+                if (uzytkownik == null)
                 {
                     return (false, "Nie znaleziono użytkownika.");
                 }
@@ -140,7 +142,7 @@ namespace Dziennik_szkolny.Infrastructure.Serwisy.Uzytkownik
 
                 if (!wynik.Succeeded)
                 {
-                    var komunikat = string.Join("; ",wynik.Errors.Select(e => e.Description));
+                    var komunikat = string.Join("; ", wynik.Errors.Select(e => e.Description));
 
                     return (false, komunikat);
                 }
@@ -164,6 +166,62 @@ namespace Dziennik_szkolny.Infrastructure.Serwisy.Uzytkownik
             var wynik = await _userManager.UpdateSecurityStampAsync(uzytkownik);
 
             return wynik.Succeeded;
+        }
+
+        public async Task<(bool Stan, string Komunikat)> ZmienHasloUzytkownikaAsync(string idUzytkownika, string obecneHaslo, string noweHaslo)
+        {
+            if (obecneHaslo == noweHaslo)
+            {
+                return (false, KomunikatyIdentity.IdentyczneHasla);
+            }
+            var uzytkownik = await _userManager.FindByIdAsync(idUzytkownika);
+
+            var wynikZablokowania = await WylogujZablokowanegoUzytkownikaAsync(uzytkownik);
+            if (wynikZablokowania.Stan)
+            {
+                return (false, wynikZablokowania.Komunikat);
+            }
+
+            var wynik = await _userManager.ChangePasswordAsync(uzytkownik, obecneHaslo, noweHaslo);
+
+            if (!wynik.Succeeded)
+            {
+                var komunikat = string.Join("; ", wynik.Errors.Select(blad => blad.Code switch
+                {
+                    nameof(IdentityErrorDescriber.PasswordMismatch) => KomunikatyIdentity.NieprawidloweObecneHaslo,
+                    nameof(IdentityErrorDescriber.PasswordTooShort) => KomunikatyIdentity.HasloZaKrotkie,
+                    nameof(IdentityErrorDescriber.PasswordRequiresNonAlphanumeric) => KomunikatyIdentity.HasloBezZnakuSpecjalnego,
+                    nameof(IdentityErrorDescriber.PasswordRequiresDigit) => KomunikatyIdentity.HasloBezCyfry,
+                    nameof(IdentityErrorDescriber.PasswordRequiresLower) => KomunikatyIdentity.HasloBezMalejLitery,
+                    nameof(IdentityErrorDescriber.PasswordRequiresUpper) => KomunikatyIdentity.HasloBezWielkiejLitery,
+                    _ => KomunikatyIdentity.NieoczekiwanyBlad
+                }));
+                if (komunikat == KomunikatyIdentity.NieprawidloweObecneHaslo)
+                {
+                    await _userManager.AccessFailedAsync(uzytkownik);
+                }
+                wynikZablokowania = await WylogujZablokowanegoUzytkownikaAsync(uzytkownik);
+                if (wynikZablokowania.Stan)
+                {
+                    komunikat = wynikZablokowania.Komunikat;
+                }
+                return (false, komunikat);
+            }
+            await _signInManager.RefreshSignInAsync(uzytkownik);
+            await _userManager.ResetAccessFailedCountAsync(uzytkownik);
+            return (true, KomunikatyIdentity.UdanaZmianaHasla);
+        }
+        private async Task<(bool Stan, string Komunikat)> WylogujZablokowanegoUzytkownikaAsync(LoginUzytkownika loginUzytkownika)
+        {
+            if (await _userManager.IsLockedOutAsync(loginUzytkownika))
+            {
+                var koniecBlokady = await _userManager.GetLockoutEndDateAsync(loginUzytkownika);
+                var czasPolski = TimeZoneInfo.ConvertTime((DateTimeOffset)koniecBlokady, TimeZoneInfo.FindSystemTimeZoneById("Europe/Warsaw"));
+                string komunikat = $"{KomunikatyIdentity.ZostalesZablokowany} {czasPolski:yyyy-MM-dd HH:mm:ss}.";
+                await _signInManager.SignOutAsync();
+                return (true, komunikat);
+            }
+            return (false, string.Empty);
         }
     }
 }
