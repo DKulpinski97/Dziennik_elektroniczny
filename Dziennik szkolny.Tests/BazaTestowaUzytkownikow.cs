@@ -10,10 +10,13 @@ using Dziennik_szkolny.Infrastructure.Serwisy;
 using Dziennik_szkolny.Infrastructure.Serwisy.Role;
 using Dziennik_szkolny.Infrastructure.Serwisy.Uzytkownik;
 using Dziennik_szkolny.ViewModel.Uzytkownik;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using System.Security.Claims;
@@ -26,6 +29,8 @@ namespace Dziennik_szkolny.Tests
         protected readonly AppDbContext _kontekst;
         protected readonly UserManager<LoginUzytkownika> _userManager;
         protected readonly ObslugaUzytkownika _sut;
+        protected readonly ZarzadzajUzytkownikemService _zarzadzajUzytkownikemService;
+        protected const string StaleHaslo = "qweQWE123!@#";
 
         public BazaTestowaUzytkownikow()
         {
@@ -50,24 +55,26 @@ namespace Dziennik_szkolny.Tests
                 new IdentityErrorDescriber(),
                 NullLogger<RoleManager<IdentityRole>>.Instance);
 
+            var identityOptions = Options.Create(new IdentityOptions
+            {
+                Password =
+                {
+                    RequiredLength = OgraniczeniaHasla.MinimalnaDlugosc,
+                    RequireDigit = OgraniczeniaHasla.RequireDigit,
+                    RequireLowercase = OgraniczeniaHasla.RequireLowercase,
+                    RequireUppercase = OgraniczeniaHasla.RequireUppercase,
+                    RequireNonAlphanumeric = OgraniczeniaHasla.RequireNonAlphanumeric
+                },
+                User =
+                {
+                    RequireUniqueEmail = true,
+                    AllowedUserNameCharacters = ZasadyLogowania.DozwoloneZnaki
+                }
+            });
+
             _userManager = new UserManager<LoginUzytkownika>(
                 new UserStore<LoginUzytkownika>(_kontekst),
-                Options.Create(new IdentityOptions
-                {
-                    Password =
-                    {
-                        RequiredLength = OgraniczeniaHasla.MinimalnaDlugosc,
-                        RequireDigit = OgraniczeniaHasla.RequireDigit,
-                        RequireLowercase = OgraniczeniaHasla.RequireLowercase,
-                        RequireUppercase = OgraniczeniaHasla.RequireUppercase,
-                        RequireNonAlphanumeric = OgraniczeniaHasla.RequireNonAlphanumeric
-                    },
-                    User =
-                    {
-                        RequireUniqueEmail = true,
-                        AllowedUserNameCharacters = ZasadyLogowania.DozwoloneZnaki
-                    }
-                }),
+                identityOptions,
                 new PasswordHasher<LoginUzytkownika>(),
                 new IUserValidator<LoginUzytkownika>[]
                 {
@@ -82,18 +89,60 @@ namespace Dziennik_szkolny.Tests
                 null,
                 NullLogger<UserManager<LoginUzytkownika>>.Instance);
 
+            var services = new ServiceCollection();
+
+            services.AddLogging();
+            services.AddDataProtection();
+
+            services
+                .AddAuthentication(IdentityConstants.ApplicationScheme)
+                .AddCookie(IdentityConstants.ApplicationScheme);
+
+            var serviceProvider = services.BuildServiceProvider();
+
+            var httpContext = new DefaultHttpContext
+            {
+                RequestServices = serviceProvider
+            };
+
+            var httpContextAccessor = new HttpContextAccessor
+            {
+                HttpContext = httpContext
+            };
+
+            var claimsFactory = new UserClaimsPrincipalFactory<LoginUzytkownika>(
+                _userManager,
+                identityOptions);
+
+            var signInManager = new SignInManager<LoginUzytkownika>(
+                _userManager,
+                httpContextAccessor,
+                claimsFactory,
+                identityOptions,
+                NullLogger<SignInManager<LoginUzytkownika>>.Instance,
+                serviceProvider.GetRequiredService<IAuthenticationSchemeProvider>(),
+                new DefaultUserConfirmation<LoginUzytkownika>());
+
             var pobierajRole = new PobierajRoleService(roleManager, _kontekst);
 
             _sut = new ObslugaUzytkownika(
                 new WeryfikacjaDanychLogowaniaService(_userManager),
                 pobierajRole,
-                new ZarzadzajUzytkownikemService(_userManager, _kontekst),
+                new ZarzadzajUzytkownikemService(
+                    _userManager,
+                    _kontekst,
+                    signInManager),
                 new PobierajUzytkownikaService(_userManager, _kontekst),
                 new WalidacjaDanychUzytkownika(),
                 new JednostkaPracy(_kontekst),
                 new DaneStartowe(),
                 new PobierajUprawnieniaRoli(_kontekst, pobierajRole),
                 NullLogger<ObslugaUzytkownika>.Instance);
+
+            _zarzadzajUzytkownikemService = new ZarzadzajUzytkownikemService(
+                _userManager,
+                _kontekst,
+                signInManager);
         }
 
         protected async Task<(ClaimsPrincipal Admin, string IdRoli)>
@@ -107,7 +156,7 @@ namespace Dziennik_szkolny.Tests
             var adminUzytkownik = await DodajUzytkownika(
                 "Admin",
                 "Admin@gmail.com",
-                "qweQWE123!@#",
+                StaleHaslo,
                 new List<string> { admin.Id });
 
             var adminPrincipal = UtworzClaimsPrincipal(
@@ -140,7 +189,7 @@ namespace Dziennik_szkolny.Tests
 
             if (model is DodajUzytkownikaViewModel dodaj)
             {
-                dodaj.Haslo = "qweQWE123!@#!";
+                dodaj.Haslo = StaleHaslo;
             }
 
             return model;

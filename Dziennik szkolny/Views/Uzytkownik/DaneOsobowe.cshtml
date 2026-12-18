@@ -1,0 +1,105 @@
+﻿@model Dziennik_szkolny.ViewModel.Uzytkownik.DaneOsoboweViewModel
+
+@{
+    ViewData["Title"] = "Dane osobowe";
+}
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4 class="card-title mb-0">Własne dane</h4>
+
+            <a asp-controller="Home" asp-action="Index"
+               class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i>
+                Powrót
+            </a>
+        </div>
+
+        <h5 class="mb-3">Dane konta</h5>
+
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                @Html.LabelFor(x => x.Email, new { @class = "form-label text-muted" })
+                <div class="form-control-plaintext fw-semibold">
+                    @Html.DisplayFor(x => x.Email)
+                </div>
+            </div>
+        </div>
+
+        <hr />
+
+        <h5 class="mb-3">Dane osobowe</h5>
+
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                @Html.LabelFor(x => x.Imie, new { @class = "form-label text-muted" })
+                <div class="form-control-plaintext fw-semibold">
+                    @Html.DisplayFor(x => x.Imie)
+                </div>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                @Html.LabelFor(x => x.Nazwisko, new { @class = "form-label text-muted" })
+                <div class="form-control-plaintext fw-semibold">
+                    @Html.DisplayFor(x => x.Nazwisko)
+                </div>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                @Html.LabelFor(x => x.Pesel, new { @class = "form-label text-muted" })
+                <div class="form-control-plaintext fw-semibold">
+                    @Html.DisplayFor(x => x.Pesel)
+                </div>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                @Html.LabelFor(x => x.Telefon, new { @class = "form-label text-muted" })
+                <div class="form-control-plaintext fw-semibold">
+                    @Html.DisplayFor(x => x.Telefon)
+                </div>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                @Html.LabelFor(x => x.Miasto, new { @class = "form-label text-muted" })
+                <div class="form-control-plaintext fw-semibold">
+                    @Html.DisplayFor(x => x.Miasto)
+                </div>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                @Html.LabelFor(x => x.Ulica, new { @class = "form-label text-muted" })
+                <div class="form-control-plaintext fw-semibold">
+                    @Html.DisplayFor(x => x.Ulica)
+                </div>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                @Html.LabelFor(x => x.NrMieszkania, new { @class = "form-label text-muted" })
+                <div class="form-control-plaintext fw-semibold">
+                    @Html.DisplayFor(x => x.NrMieszkania)
+                </div>
+            </div>
+        </div>
+
+        <hr />
+
+        <h5 class="mb-3">Posiadane role</h5>
+
+        @if (Model.PosiadaneRole?.Any() == true)
+        {
+            <ul class="list-group">
+                @foreach (var rola in Model.PosiadaneRole)
+                {
+                    <li class="list-group-item">
+                        @rola
+                    </li>
+                }
+            </ul>
+        }
+        else
+        {
+            <p class="text-muted mb-0">Brak przypisanych ról.</p>
+        }
+    </div>
+</div>

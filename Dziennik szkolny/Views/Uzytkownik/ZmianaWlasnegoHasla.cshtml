@@ -1,0 +1,50 @@
+﻿@using Dziennik_szkolny.Domain.reguly
+@model Dziennik_szkolny.ViewModel.Uzytkownik.ZmianaWlasnegoHaslaViewModel
+
+@{
+    ViewData["Title"] = "Zmiana własnego hasła";
+}
+
+<div class="container mt-5">
+    <partial name="_Komunikat" />
+    @using (Html.BeginForm("ZmianaWlasnegoHasla", "Uzytkownik", FormMethod.Post, new { id = "FormZmianaWlasnegoHasla" }))
+    {
+        @Html.AntiForgeryToken()
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <div class="border rounded p-4">
+                    <h3 class="text-center mb-4">Zmiana hasła</h3>
+                    <div class="mb-3">
+                        @Html.LabelFor(x => x.ObecneHaslo, new { @class = "form-label" })
+                        <div class="input-group">
+                            @Html.PasswordFor(x => x.ObecneHaslo, new { @class = "form-control", autocomplete = "current-password" })
+                            <button class="btn btn-outline-secondary" type="button" onclick="pokazHaslo(this)">Pokaż</button>
+                        </div>
+                        @Html.ValidationMessageFor(x => x.ObecneHaslo, "", new { @class = "text-danger" })
+                    </div>
+                    <div class="mb-3">
+                        @Html.LabelFor(x => x.NoweHaslo, new { @class = "form-label" })
+                        <div class="input-group">
+                            @Html.PasswordFor(x => x.NoweHaslo, new { @class = "form-control", autocomplete = "new-password" })
+                            <button class="btn btn-outline-secondary" type="button" onclick="pokazHaslo(this)">Pokaż</button>
+                        </div>
+                        @Html.ValidationMessageFor(x => x.NoweHaslo, "", new { @class = "text-danger" })
+                        <small class="text-muted">@OgraniczeniaHasla.RegulyHasla</small>
+                    </div>
+                    <div class="mb-3">
+                        @Html.LabelFor(x => x.PotwierdzNoweHaslo, new { @class = "form-label" })
+                        <div class="input-group">
+                            @Html.PasswordFor(x => x.PotwierdzNoweHaslo, new { @class = "form-control", autocomplete = "new-password" })
+                            <button class="btn btn-outline-secondary" type="button" onclick="pokazHaslo(this)">Pokaż</button>
+                        </div>
+                        @Html.ValidationMessageFor(x => x.PotwierdzNoweHaslo, "", new { @class = "text-danger" })
+                    </div>
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-warning w-50 flex-shrink-0">Zmień hasło</button>
+                        @Html.ActionLink("Powróć do poprzedniego menu", "Index", "Home", null, new { @class = "btn btn-primary w-50 flex-shrink-0" })
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
