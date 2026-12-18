@@ -29,6 +29,8 @@ namespace Dziennik_szkolny.Tests
         protected readonly AppDbContext _kontekst;
         protected readonly UserManager<LoginUzytkownika> _userManager;
         protected readonly ObslugaUzytkownika _sut;
+        protected readonly ZarzadzajUzytkownikemService _zarzadzajUzytkownikemService;
+        protected const string StaleHaslo = "qweQWE123!@#";
 
         public BazaTestowaUzytkownikow()
         {
@@ -87,13 +89,22 @@ namespace Dziennik_szkolny.Tests
                 null,
                 NullLogger<UserManager<LoginUzytkownika>>.Instance);
 
+            var services = new ServiceCollection();
+
+            services.AddLogging();
+            services.AddDataProtection();
+
+            services
+                .AddAuthentication(IdentityConstants.ApplicationScheme)
+                .AddCookie(IdentityConstants.ApplicationScheme);
+
+            var serviceProvider = services.BuildServiceProvider();
+
             var httpContext = new DefaultHttpContext
             {
-                RequestServices = new ServiceCollection()
-                .AddAuthentication()
-                .Services
-                .BuildServiceProvider()
+                RequestServices = serviceProvider
             };
+
             var httpContextAccessor = new HttpContextAccessor
             {
                 HttpContext = httpContext
@@ -109,8 +120,7 @@ namespace Dziennik_szkolny.Tests
                 claimsFactory,
                 identityOptions,
                 NullLogger<SignInManager<LoginUzytkownika>>.Instance,
-                new AuthenticationSchemeProvider(
-                    Options.Create(new AuthenticationOptions())),
+                serviceProvider.GetRequiredService<IAuthenticationSchemeProvider>(),
                 new DefaultUserConfirmation<LoginUzytkownika>());
 
             var pobierajRole = new PobierajRoleService(roleManager, _kontekst);
@@ -128,6 +138,11 @@ namespace Dziennik_szkolny.Tests
                 new DaneStartowe(),
                 new PobierajUprawnieniaRoli(_kontekst, pobierajRole),
                 NullLogger<ObslugaUzytkownika>.Instance);
+
+            _zarzadzajUzytkownikemService = new ZarzadzajUzytkownikemService(
+                _userManager,
+                _kontekst,
+                signInManager);
         }
 
         protected async Task<(ClaimsPrincipal Admin, string IdRoli)>
@@ -141,7 +156,7 @@ namespace Dziennik_szkolny.Tests
             var adminUzytkownik = await DodajUzytkownika(
                 "Admin",
                 "Admin@gmail.com",
-                "qweQWE123!@#",
+                StaleHaslo,
                 new List<string> { admin.Id });
 
             var adminPrincipal = UtworzClaimsPrincipal(
@@ -174,7 +189,7 @@ namespace Dziennik_szkolny.Tests
 
             if (model is DodajUzytkownikaViewModel dodaj)
             {
-                dodaj.Haslo = "qweQWE123!@#!";
+                dodaj.Haslo = StaleHaslo;
             }
 
             return model;
