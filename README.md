@@ -1,6 +1,6 @@
 # Dziennik elektroniczny
 
-Aplikacja webowa symulująca elektroniczny dziennik szkolny. Projekt portfolio, w którym ćwiczę i prezentuję umiejętności fullstack .NET developera. Gotowy jest panel administracyjny (użytkownicy, role, hierarchia uprawnień); moduły ucznia, klas i planu zajęć mają na razie tylko dane startowe i strukturę bazy.
+Aplikacja webowa symulująca elektroniczny dziennik szkolny. Projekt portfolio, w którym ćwiczę i prezentuję umiejętności fullstack .NET developera. Gotowy jest panel administracyjny (użytkownicy, role, hierarchia uprawnień) oraz zmiana własnego hasła i podgląd własnych danych; moduły ucznia, klas i planu zajęć mają na razie tylko dane startowe i strukturę bazy.
 
 ## O projekcie
 
@@ -50,6 +50,8 @@ Konto `Nauczyciel1` ma role Nauczyciel i Rodzic, jest wychowawcą klas A i B, pr
 
 - Logowanie z przekierowaniem do strony, o którą użytkownik pierwotnie prosił (`ReturnUrl`, tylko adresy lokalne).
 - Blokada konta po 5 nieudanych próbach na 5 minut; komunikat podaje godzinę końca blokady w czasie polskim.
+- Zmiana własnego hasła: weryfikacja obecnego hasła, odrzucenie hasła takiego samego i niespełniającego reguł (komunikaty po polsku). Błędne obecne hasło liczy się do tej samej blokady co logowanie (5 prób, 5 minut); po jej przekroczeniu użytkownik jest wylogowywany i widzi na stronie logowania godzinę końca blokady. Po udanej zmianie sesja jest odświeżana, więc użytkownik pozostaje zalogowany.
+- Podgląd własnych danych: dane konta, dane osobowe i posiadane role zalogowanego użytkownika.
 - Panel administracyjny: dodawanie, edycja i usuwanie użytkowników oraz dodawanie, zmiana nazwy i usuwanie ról. Panel użytkowników jest dostępny dla SuperAdmina, Admina, Dyrektora i ViceDyrektora, a zarządzanie rolami tylko dla Admina.
 - Hierarchiczny model uprawnień: użytkownik widzi i zarządza tylko osobami, których role są mu podporządkowane w hierarchii (widoczność: co najmniej jedna rola podległa, zarządzanie: wszystkie role podległe).
 - Walidacja danych użytkownika: m.in. suma kontrolna numeru PESEL, telefon, unikalność loginu, e-maila i numeru PESEL.
@@ -73,6 +75,7 @@ Celem było praktyczne zastosowanie zasad bezpiecznego dostępu do danych (broke
 **Świadome kompromisy:**
 
 - Komunikat o blokadzie konta ujawnia, że takie konto istnieje, i pozwala celowo zablokować cudze konto. To kompromis na rzecz czytelności dla użytkownika.
+- Blokada po nieudanych próbach zmiany hasła wylogowuje tylko przeglądarkę, z której idą próby; sesja właściciela konta w innej przeglądarce nie jest przerywana, więc właściciel nie zauważa próby ataku, a zgadujący wypada z systemu. Uwierzytelnianie ciasteczkiem jest bezstanowe, więc skopiowane ciasteczko pozostaje ważne do wygaśnięcia sesji. Wylogowanie wszystkich sesji wymagałoby zmiany stempla zabezpieczeń, co wylogowałoby też właściciela konta.
 - Konto `SuperAdmin` jest chronione przez hierarchię: żadna rola nim nie zarządza, a rolą `Admin` zarządza tylko `SuperAdmin`.
 - Web API ról uwierzytelnia się ciasteczkiem, więc wywołania spoza przeglądarki (`curl`, narzędzia testowe) muszą dodatkowo obsłużyć token anty-CSRF (opis w sekcji „Web API ról”). Dla klientów nie-przeglądarkowych typowe jest uwierzytelnianie tokenem bearer, które nie wymaga ochrony CSRF; zmiana mechanizmu uwierzytelniania wykracza poza zakres tego projektu.
 - Ochrona przed bezpośrednią edycją bazy danych jest poza zakresem aplikacji (wymaga dostępu do całego systemu); właściwą odpowiedzią są logi działań administratorów.
@@ -105,7 +108,7 @@ Przykład wywołania (w PowerShellu `curl.exe`; wartość ciasteczka z przegląd
 curl.exe -k -i -H "Cookie: .AspNetCore.Identity.Application=WARTOSC" https://localhost:7100/api/role
 ```
 
-Ciasteczko wygasa po 5 minutach bezczynności. Zmiana hasła lub ról użytkownika unieważnia jego sesję, więc po takiej zmianie trzeba zalogować się ponownie i użyć nowej wartości ciasteczka.
+Ciasteczko wygasa po 5 minutach bezczynności. Zmiana ról użytkownika lub jego hasła przez administratora unieważnia sesję tego użytkownika, więc po takiej zmianie trzeba zalogować się ponownie i użyć nowej wartości ciasteczka. Zmiana własnego hasła przez formularz odświeża sesję i nie wymaga ponownego logowania.
 
 Zapytania GET wymagają tylko ciasteczka. Zapytania POST i DELETE wymagają dodatkowo tokenu anty-CSRF. Token jest związany z zalogowanym użytkownikiem, więc trzeba go pobrać po zalogowaniu, ze strony dostępnej dla Admina (token z ekranu logowania jest anonimowy i po zalogowaniu daje 400). Przykład w PowerShellu na profilu `http` (`http://localhost:5009`); hasło konta Admin jest w pliku `Dane logowania do systemu.txt`:
 
@@ -170,17 +173,16 @@ Szczegółowy opis jest w pliku `Hierarchia.txt` w katalogu głównym repozytori
 
 ## Testy
 
-Testy jednostkowe (xUnit, Moq) obejmują walidację danych użytkownika (w tym siłę hasła i PESEL) oraz serwis zarządzania rolami: zmianę nazwy, dodawanie (wykrywanie duplikatów, normalizacja nazwy, granice długości 2 i 50 znaków) i usuwanie (odmowy: rola nieistniejąca, systemowa, mająca powiązania w hierarchii, jedyna rola użytkownika). Dwa testy pomyślnego i nieudanego usunięcia roli są pominięte, bo wymagają bazy w pamięci. Web API ról sprawdzono ręcznie (tabela w sekcji „Web API ról”); nie ma testów automatycznych kontrolera.
+Testy jednostkowe (xUnit, Moq) obejmują walidację danych użytkownika (w tym siłę hasła i PESEL) oraz serwis zarządzania rolami: zmianę nazwy, dodawanie (wykrywanie duplikatów, normalizacja nazwy, granice długości 2 i 50 znaków) i usuwanie (odmowy: rola nieistniejąca, systemowa, mająca powiązania w hierarchii, jedyna rola użytkownika). Testy stanowe (styl Chicago) obsługi użytkownika i zmiany własnego hasła działają na bazie SQLite w pamięci z prawdziwym `UserManager`; zmiana hasła ma testy złego obecnego hasła, takiego samego hasła, każdej z reguł siły hasła, licznika i blokady konta (także odrzucenia poprawnego hasła podczas blokady), zerowania licznika po udanej zmianie oraz zmiany hasza hasła. Web API ról sprawdzono ręcznie (tabela w sekcji „Web API ról”); nie ma testów automatycznych kontrolera.
 
 ## Znane ograniczenia
 
 - Reguły ochrony powiązań użytkownika (opiekun, przedmiot, wychowawca) oraz reguła ostatniego administratora są zapisane w kontrolerze i nie mają testów jednostkowych.
-- Brak edycji własnego hasła i podglądu własnych danych (planowane).
 - Rola Sekretarka nie ma jeszcze dostępu do panelu użytkowników; jej panel (zarządzanie Uczniem i Rodzicem) jest planowany, na stronie głównej widzi na razie pusty panel.
 - Logowanie błędów (`ILogger`) jest tylko w obsłudze użytkownika; brak logów działań administratorów i odmów.
 - Brak testów dla reguł widoczności i zarządzania (Any/All) oraz dla usuwania ról powiązanych z hierarchią.
 - Panel nie pozwala tworzyć relacji hierarchii między rolami; powstają one tylko z danych startowych.
-- Po zmianie hasła lub ról użytkownika jego sesja jest unieważniana; walidacja stempla zabezpieczeń odbywa się przy każdym żądaniu, co dodaje zapytania do bazy (kompromis na korzyść bezpieczeństwa w projekcie demonstracyjnym).
+- Po zmianie hasła lub ról użytkownika przez administratora jego sesja jest unieważniana (przy zmianie własnego hasła sesja jest odświeżana, więc użytkownik zostaje zalogowany); walidacja stempla zabezpieczeń odbywa się przy każdym żądaniu, co dodaje zapytania do bazy (kompromis na korzyść bezpieczeństwa w projekcie demonstracyjnym).
 - Dane startowe, w tym konta demonstracyjne ze wspólnym hasłem, są dodawane do każdej pustej bazy, w każdym środowisku (także produkcyjnym); aktualizacja bazy po zmianie danych startowych wymaga jej odtworzenia.
 - Web API ról nie ma testów automatycznych (tylko ręczne zapytania `curl` i PowerShell); odpowiedź 403 dla roli innej niż Admin wynika z atrybutu autoryzacji i nie była sprawdzana ręcznie.
 
@@ -192,7 +194,6 @@ Testy jednostkowe (xUnit, Moq) obejmują walidację danych użytkownika (w tym s
 - ujednolicenie sprawdzania powiązań użytkownika (opiekun, przedmiot, wychowawca) w jednym miejscu dla edycji i usuwania oraz przeniesienie tych reguł do serwisu z testami jednostkowymi
 
 **Funkcjonalne:**
-- edycja własnego hasła i podgląd własnych danych
 - panel Sekretarki: zarządzanie Uczniem i Rodzicem
 - dodanie ucznia, klas i łączenie nauczycieli z klasami
 - plan zajęć
@@ -245,3 +246,17 @@ Wszystkie zrzuty pochodzą z danych demonstracyjnych.
 
 ![Blokada zmiany roli](docs/zrzuty/przykladowy-blad-edycji-uzytkownika.png)
 *Ochrona powiązań: nie można odebrać roli Rodzic opiekunowi ucznia. Formularz zostaje na ekranie, a zaznaczenie ról jest zachowane.*
+
+### Własne dane i zmiana hasła
+
+![Podgląd własnych danych](docs/zrzuty/podglad-wlasnych-danych.png)
+*Podgląd własnych danych: konto, dane osobowe i posiadane role (Nauczyciel i Rodzic).*
+
+![Formularz zmiany hasła](docs/zrzuty/formularz-zmiany-hasla.png)
+*Formularz zmiany hasła: przełączniki Pokaż/Ukryj działają osobno dla każdego pola, reguły hasła są pod polem nowego hasła.*
+
+![Odrzucone słabe hasło](docs/zrzuty/odrzucone-slabe-haslo.png)
+*Odrzucone słabe hasło: komunikat z brakującymi regułami, pola haseł są czyszczone.*
+
+![Ekran logowania po blokadzie](docs/zrzuty/ekran-logowania-po-blokadzie.png)
+*Po pięciu błędnych próbach zmiany hasła: wylogowanie i komunikat z godziną końca blokady.*

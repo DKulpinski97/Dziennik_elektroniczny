@@ -186,7 +186,7 @@ namespace Dziennik_szkolny.Infrastructure.Serwisy.Uzytkownik
 
             if (!wynik.Succeeded)
             {
-                var komunikat = string.Join("; ", wynik.Errors.Select(blad => blad.Code switch
+                var komunikat = string.Join(" ", wynik.Errors.Select(blad => blad.Code switch
                 {
                     nameof(IdentityErrorDescriber.PasswordMismatch) => KomunikatyIdentity.NieprawidloweObecneHaslo,
                     nameof(IdentityErrorDescriber.PasswordTooShort) => KomunikatyIdentity.HasloZaKrotkie,
