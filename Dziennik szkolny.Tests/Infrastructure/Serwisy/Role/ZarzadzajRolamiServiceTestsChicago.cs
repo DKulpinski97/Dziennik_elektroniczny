@@ -276,22 +276,22 @@ namespace Dziennik_szkolny.Tests.Infrastructure.Serwisy.Role
             var dyrektorPrincipal = UtworzClaimsPrincipal(dyrektorUzytkownik, NazwyRoli.Dyrektor);
 
             // Act
-            var widzenieIZarzadzanie = _pobierajUprawnienia.CzyMozeWidziecIZarzadzacUzytkownikiemAsync(adminPrincipal, dyrektorUzytkownik.Id);
+            var widzenieIZarzadzanie = await _pobierajUprawnienia.CzyMozeWidziecIZarzadzacUzytkownikiemAsync(adminPrincipal, dyrektorUzytkownik.Id);
 
-            var widzenie = _pobierajUprawnienia.CzyMozeWidziecIZarzadzacUzytkownikiemAsync( dyrektorPrincipal, osobnaRolaUzytkownik.Id);
+            var widzenie = await _pobierajUprawnienia.CzyMozeWidziecIZarzadzacUzytkownikiemAsync( dyrektorPrincipal, osobnaRolaUzytkownik.Id);
 
-            var brakUprawnien = _pobierajUprawnienia.CzyMozeWidziecIZarzadzacUzytkownikiemAsync(dyrektorPrincipal, tylkoAdmin.Id);
+            var brakUprawnien = await _pobierajUprawnienia.CzyMozeWidziecIZarzadzacUzytkownikiemAsync(dyrektorPrincipal, tylkoAdmin.Id);
 
-            var brakRoli = _pobierajUprawnienia.CzyMozeWidziecIZarzadzacUzytkownikiemAsync(dyrektorPrincipal, nieustajacaRola.Id);
+            var brakRoli = await _pobierajUprawnienia.CzyMozeWidziecIZarzadzacUzytkownikiemAsync(dyrektorPrincipal, nieustajacaRola.Id);
 
             // Assert
-            Assert.Equal(WidzenieIZarzadzanie.Zarzadzanie, await widzenieIZarzadzanie);
+            Assert.Equal(WidzenieIZarzadzanie.Zarzadzanie, widzenieIZarzadzanie);
 
-            Assert.Equal(WidzenieIZarzadzanie.TylkoWidzenie, await widzenie);
+            Assert.Equal(WidzenieIZarzadzanie.TylkoWidzenie, widzenie);
 
-            Assert.Equal(WidzenieIZarzadzanie.Brak, await brakUprawnien);
+            Assert.Equal(WidzenieIZarzadzanie.Brak, brakUprawnien);
 
-            Assert.Equal(WidzenieIZarzadzanie.Brak, await brakRoli);
+            Assert.Equal(WidzenieIZarzadzanie.Brak, brakRoli);
         }
     }
 }
