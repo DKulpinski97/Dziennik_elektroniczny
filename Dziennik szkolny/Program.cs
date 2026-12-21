@@ -155,7 +155,7 @@ using (var scope = app.Services.CreateScope())
         var seeder = scope.ServiceProvider.GetRequiredService<IDodajDaneStartowe>();
         var serwis = scope.ServiceProvider.GetRequiredService<IPobierajUzytkownika>();
 
-        if (!await serwis.CzyIstniejaUzytkownicyAsync())
+        if (app.Environment.IsDevelopment() && !await serwis.CzyIstniejaUzytkownicyAsync())
         {
             await seeder.DodajDaneStartoweAsync();
         }
