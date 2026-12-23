@@ -8,7 +8,9 @@ using Dziennik_szkolny.Application.Interfejsy.Uczen;
 using Dziennik_szkolny.Application.Interfejsy.Uzytkownik;
 using Dziennik_szkolny.Application.Serwisy.Uzytkownik;
 using Dziennik_szkolny.Application.Walidacja.Uzytkownik;
+using Dziennik_szkolny.Domain.KlasyPomocnicze;
 using Dziennik_szkolny.Domain.reguly;
+using Dziennik_szkolny.Domain.Stale;
 using Dziennik_szkolny.Infrastructure;
 using Dziennik_szkolny.Infrastructure.DaneStartowe;
 using Dziennik_szkolny.Infrastructure.DaneStartowe.Serwisy;
@@ -23,7 +25,9 @@ using Dziennik_szkolny.Infrastructure.Serwisy.Uzytkownik;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
+DotNetEnv.Env.Load();
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -96,6 +100,9 @@ builder.Services.AddScoped<IPobierajUcznia, PobierajUczniaService>();
 builder.Services.AddScoped<IPobierajPrzedmiot, PobierajPrzedmiot>();
 builder.Services.AddScoped<IPobierajWpisPlanu, PobierajWpisPlanuService>();
 
+builder.Services.Configure<SuperAdminOptions>(builder.Configuration.GetSection("SuperAdmin"));
+
+
 // Wspólna polityka bezpieczeństwa ciasteczek.
 // Development: dopuszcza HTTP i HTTPS.
 // Production: wymaga HTTPS.
@@ -150,14 +157,24 @@ builder.Services.AddAntiforgery(options =>
 var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
+    //Pobieranie appsettings
+    var superAdminOptions = scope.ServiceProvider.GetRequiredService<IOptions<SuperAdminOptions>>();
     try
     {
         var seeder = scope.ServiceProvider.GetRequiredService<IDodajDaneStartowe>();
         var serwis = scope.ServiceProvider.GetRequiredService<IPobierajUzytkownika>();
 
-        if (app.Environment.IsDevelopment() && !await serwis.CzyIstniejaUzytkownicyAsync())
+        if (!await serwis.CzyIstniejaUzytkownicyAsync())
         {
-            await seeder.DodajDaneStartoweAsync();
+            if (app.Environment.IsProduction())
+            {
+                await seeder.DodajDaneStartoweAsync(false, superAdminOptions);
+            }
+            else
+            {
+                await seeder.DodajDaneStartoweAsync(true, null);
+            }
+
         }
     }
     catch (Exception ex)

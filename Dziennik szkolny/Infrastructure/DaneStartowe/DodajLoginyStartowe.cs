@@ -1,6 +1,8 @@
-﻿using Dziennik_szkolny.Infrastructure.DaneStartowe.ObiektyTransferuDanych;
+﻿using Dziennik_szkolny.Domain.KlasyPomocnicze;
+using Dziennik_szkolny.Infrastructure.DaneStartowe.ObiektyTransferuDanych;
 using Dziennik_szkolny.Infrastructure.Identyfikatory;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 
 namespace Dziennik_szkolny.Infrastructure.DaneStartowe
 {
@@ -21,8 +23,6 @@ namespace Dziennik_szkolny.Infrastructure.DaneStartowe
 
             foreach (var dane in _daneStartowe.Loginy)
             {
-                var dto = new DTOLogin(dane.Login, dane.Email, dane.Haslo);
-
 
                 var istnieje = await _userManager.FindByNameAsync(dane.Login);
 
@@ -31,16 +31,25 @@ namespace Dziennik_szkolny.Infrastructure.DaneStartowe
                     continue;
                 }
 
-                var nowyLogin = dto.DoEncja();
+                await DodajKonto(dane.Login, dane.Email, dane.Haslo);
+            }
+        }
+        public async Task DodajWylacznieSuperAdmin(IOptions<SuperAdminOptions> daneSuperAdmin)
+        {
+            await DodajKonto(daneSuperAdmin.Value.Login, daneSuperAdmin.Value.Email, daneSuperAdmin.Value.Haslo);
+        }
+        private async Task DodajKonto(string login, string email, string haslo)
+        {
+            var dto = new DTOLogin(login, email, haslo);
 
+            var nowyLogin = dto.DoEncja();
 
-                var wynik = await _userManager.CreateAsync(nowyLogin, dane.Haslo);
+            var wynik = await _userManager.CreateAsync(nowyLogin, haslo);
 
-                if (!wynik.Succeeded)
-                {
-                    var bledy = string.Join("; ", wynik.Errors.Select(x => $"{x.Code}: {x.Description}"));
-                    throw new InvalidOperationException($"Nie udało się utworzyć użytkownika '{dto.Login}'. " + $"Błędy: {bledy}");
-                }
+            if (!wynik.Succeeded)
+            {
+                var bledy = string.Join("; ", wynik.Errors.Select(x => $"{x.Code}: {x.Description}"));
+                throw new InvalidOperationException($"Nie udało się utworzyć użytkownika '{dto.Login}'. " + $"Błędy: {bledy}");
             }
         }
     }

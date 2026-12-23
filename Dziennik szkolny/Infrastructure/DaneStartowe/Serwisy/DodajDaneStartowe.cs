@@ -1,6 +1,7 @@
 ﻿using Dziennik_szkolny.Application.Interfejsy;
 using Dziennik_szkolny.Application.Interfejsy.DaneStartowe;
-using Dziennik_szkolny.Infrastructure.Serwisy;
+using Dziennik_szkolny.Domain.KlasyPomocnicze;
+using Microsoft.Extensions.Options;
 
 namespace Dziennik_szkolny.Infrastructure.DaneStartowe.Serwisy
 {
@@ -44,39 +45,52 @@ namespace Dziennik_szkolny.Infrastructure.DaneStartowe.Serwisy
             _jednostkaPracy = jednostkaPracy;
         }
 
-        public async Task DodajDaneStartoweAsync()
+        public async Task DodajDaneStartoweAsync(bool development, IOptions<SuperAdminOptions>? daneSuperAdmin)
         {
             await _jednostkaPracy.RozpocznijTransakcjeAsync();
             try
             {
                 await _dodajRoleStartowe.DodajRoleStartoweAsync();
 
-                await _dodajLoginyStartowe.DodajLoginyStartoweAsync();
-
-                await _przypiszRoleStartowe.PrzypiszRoleStartoweAsync();
-
-                var tlumaczeniaLoginyNaIdUrzytkownika = await _przypiszInformacjeStartowe.PobierzIPrzygotujSlownikTlumaczenAsync();
-                await _przypiszInformacjeStartowe.PrześlijDaneNaBaze(tlumaczeniaLoginyNaIdUrzytkownika);
-
                 await _przypiszUprawnieniaZarzadzaniaRoli.DodajUprawnieniaZarzadzaniaRoliAsync();
 
-                await _dodajKlasyStartowe.PrześlijDaneNaBaze(tlumaczeniaLoginyNaIdUrzytkownika);
+                if (!development)
+                {
+                    if (daneSuperAdmin == null)
+                    {
+                        throw new ArgumentNullException(nameof(daneSuperAdmin), "Dane super admina nie mogą być puste w środowisku produkcyjnym.");
+                    }
+                    await _dodajLoginyStartowe.DodajWylacznieSuperAdmin(daneSuperAdmin);
 
-                var tlumaczeniaKlasyNaIdKlasy = await _dodajUczniowStartowych.PobierzIPrzygotujSlownikTlumaczenAsync();
-                await _dodajUczniowStartowych.PrzeslijUczniowStartowych(tlumaczeniaLoginyNaIdUrzytkownika, tlumaczeniaKlasyNaIdKlasy);
+                    await _przypiszRoleStartowe.PrzypiszWylacznieSuperAdmin(daneSuperAdmin.Value.Login);
+                }
+                else
+                {
+                    await _dodajLoginyStartowe.DodajLoginyStartoweAsync();
 
-                await _dodajPrzedmiotyStartowe.DodajPrzedmiotyStartoweAsync();
+                    await _przypiszRoleStartowe.PrzypiszRoleStartoweAsync();
 
-                var tlumaczeniaPrzedmiotNaIdPrzedmiotu = await _dodajPrzypisaniePrzedmiot.PobierzIPrzygotujSlownikTlumaczenAsync();
-                await _dodajPrzypisaniePrzedmiot.PrześlijDaneNaBaze(tlumaczeniaLoginyNaIdUrzytkownika, tlumaczeniaPrzedmiotNaIdPrzedmiotu);
+                    var tlumaczeniaLoginyNaIdUrzytkownika = await _przypiszInformacjeStartowe.PobierzIPrzygotujSlownikTlumaczenAsync();
+                    await _przypiszInformacjeStartowe.PrześlijDaneNaBaze(tlumaczeniaLoginyNaIdUrzytkownika);
 
-                await _dodajWpisPlanu.PrześlijDaneNaBaze(tlumaczeniaLoginyNaIdUrzytkownika, tlumaczeniaKlasyNaIdKlasy, tlumaczeniaPrzedmiotNaIdPrzedmiotu);
+                    await _dodajKlasyStartowe.PrześlijDaneNaBaze(tlumaczeniaLoginyNaIdUrzytkownika);
+
+                    var tlumaczeniaKlasyNaIdKlasy = await _dodajUczniowStartowych.PobierzIPrzygotujSlownikTlumaczenAsync();
+                    await _dodajUczniowStartowych.PrzeslijUczniowStartowych(tlumaczeniaLoginyNaIdUrzytkownika, tlumaczeniaKlasyNaIdKlasy);
+
+                    await _dodajPrzedmiotyStartowe.DodajPrzedmiotyStartoweAsync();
+
+                    var tlumaczeniaPrzedmiotNaIdPrzedmiotu = await _dodajPrzypisaniePrzedmiot.PobierzIPrzygotujSlownikTlumaczenAsync();
+                    await _dodajPrzypisaniePrzedmiot.PrześlijDaneNaBaze(tlumaczeniaLoginyNaIdUrzytkownika, tlumaczeniaPrzedmiotNaIdPrzedmiotu);
+
+                    await _dodajWpisPlanu.PrześlijDaneNaBaze(tlumaczeniaLoginyNaIdUrzytkownika, tlumaczeniaKlasyNaIdKlasy, tlumaczeniaPrzedmiotNaIdPrzedmiotu);
+                }
                 await _jednostkaPracy.ZatwierdzAsync();
             }
             catch (Exception ex)
             {
                 await _jednostkaPracy.CofnijAsync();
-                throw new InvalidOperationException($"Wystąpił błąd podczas dodawania danych startowych: {ex.Message}",ex);
+                throw new InvalidOperationException($"Wystąpił błąd podczas dodawania danych startowych: {ex.Message}", ex);
             }
         }
     }

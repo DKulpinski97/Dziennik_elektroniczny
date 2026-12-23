@@ -1,4 +1,5 @@
-﻿using Dziennik_szkolny.Infrastructure.Identyfikatory;
+﻿using Dziennik_szkolny.Domain.Stale;
+using Dziennik_szkolny.Infrastructure.Identyfikatory;
 using Microsoft.AspNetCore.Identity;
 
 namespace Dziennik_szkolny.Infrastructure.DaneStartowe
@@ -6,13 +7,11 @@ namespace Dziennik_szkolny.Infrastructure.DaneStartowe
     public class PrzypiszRoleStartowe
     {
         private readonly UserManager<LoginUzytkownika> _userManager;
-        private readonly RoleManager<IdentityRole> _roleManager;
         private readonly DaneStartowe _daneStartowe;
 
-        public PrzypiszRoleStartowe(UserManager<LoginUzytkownika> userManager, RoleManager<IdentityRole> roleManager, DaneStartowe daneStartowe)
+        public PrzypiszRoleStartowe(UserManager<LoginUzytkownika> userManager, DaneStartowe daneStartowe)
         {
             _userManager = userManager;
-            _roleManager = roleManager;
             _daneStartowe = daneStartowe;
         }
         public async Task PrzypiszRoleStartoweAsync()
@@ -21,22 +20,31 @@ namespace Dziennik_szkolny.Infrastructure.DaneStartowe
             //przypisuje role do użytkownika
             for (var i = 0; i < _daneStartowe.PrzypisanieRoli.Count; i++)
             {
-                var nazwaRoli = _daneStartowe.PrzypisanieRoli[i];
-                var userLogin = _daneStartowe.Loginy[i].Login;
-                var user = await _userManager.FindByNameAsync(userLogin);
+                var nazwyRoli = _daneStartowe.PrzypisanieRoli[i];
+                var uzytkownikLogin = _daneStartowe.Loginy[i].Login;
 
-                if (user == null)
-                {
-                    continue;
-                }
-                foreach (var PojedynczaRola in nazwaRoli)
-                {
-                    bool posiadaRole = await _userManager.IsInRoleAsync(user, PojedynczaRola);
+                await PrzypiszRoleDoUzytkownika(uzytkownikLogin, nazwyRoli);
+            }
+        }
+        public async Task PrzypiszWylacznieSuperAdmin(string superAdminLogin)
+        {
+            await PrzypiszRoleDoUzytkownika(superAdminLogin, new List<string> { NazwyRoli.SuperAdmin });
+        }
+        private async Task PrzypiszRoleDoUzytkownika(string loginUzytkownika, List<string> nazwyRoli)
+        {
+            var uzytkownik = await _userManager.FindByNameAsync(loginUzytkownika);
 
-                    if (!posiadaRole)
-                    {
-                        await _userManager.AddToRoleAsync(user, PojedynczaRola);
-                    }
+            if (uzytkownik == null)
+            {
+                return;
+            }
+            foreach (var PojedynczaRola in nazwyRoli)
+            {
+                bool posiadaRole = await _userManager.IsInRoleAsync(uzytkownik, PojedynczaRola);
+
+                if (!posiadaRole)
+                {
+                    await _userManager.AddToRoleAsync(uzytkownik, PojedynczaRola);
                 }
             }
         }

@@ -12,6 +12,8 @@
 
 		<InternalsVisibleTo Include="Dziennik szkolny.Tests" />
 
+		<PackageReference Include="DotNetEnv" Version="3.2.0" />
+
 		<PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="9.0.18" />
 
 		<PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.18" />
