@@ -1,6 +1,6 @@
 ﻿using Dziennik_szkolny.Application.Interfejsy.Role;
 using Dziennik_szkolny.Application.ObiektyTransferuDanych;
-using Dziennik_szkolny.Domain;
+using Dziennik_szkolny.Domain.Stale;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

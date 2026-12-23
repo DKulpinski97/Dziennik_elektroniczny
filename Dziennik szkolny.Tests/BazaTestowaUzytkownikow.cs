@@ -1,8 +1,8 @@
 ﻿using Dziennik_szkolny.Application.Serwisy.Uzytkownik;
 using Dziennik_szkolny.Application.Walidacja.Uzytkownik;
-using Dziennik_szkolny.Domain;
 using Dziennik_szkolny.Domain.Entities;
 using Dziennik_szkolny.Domain.reguly;
+using Dziennik_szkolny.Domain.Stale;
 using Dziennik_szkolny.Infrastructure;
 using Dziennik_szkolny.Infrastructure.DaneStartowe;
 using Dziennik_szkolny.Infrastructure.Identyfikatory;

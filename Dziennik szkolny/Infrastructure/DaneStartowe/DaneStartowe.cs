@@ -1,4 +1,4 @@
-using Dziennik_szkolny.Domain;
+using Dziennik_szkolny.Domain.Stale;
 
 namespace Dziennik_szkolny.Infrastructure.DaneStartowe
 {

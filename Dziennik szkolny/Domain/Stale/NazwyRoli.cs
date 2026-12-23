@@ -1,4 +1,4 @@
-namespace Dziennik_szkolny.Domain
+namespace Dziennik_szkolny.Domain.Stale
 {
     /// <summary>
     /// Jedno wspólne źródło nazw ról systemowych — zamiast wpisywać "Admin", "Dyrektor" itd.

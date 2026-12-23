@@ -1,5 +1,5 @@
-﻿using Dziennik_szkolny.Domain;
-using Dziennik_szkolny.Domain.reguly;
+﻿using Dziennik_szkolny.Domain.reguly;
+using Dziennik_szkolny.Domain.Stale;
 using Dziennik_szkolny.Infrastructure.DaneStartowe;
 using Dziennik_szkolny.Infrastructure.Serwisy;
 using Dziennik_szkolny.Infrastructure.Serwisy.Role;
