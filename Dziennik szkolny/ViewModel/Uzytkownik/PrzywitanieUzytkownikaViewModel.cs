@@ -2,7 +2,6 @@
 {
     public class PrzywitanieUzytkownikaViewModel
     {
-        public string Imie { get; set; }
-        public string Nazwisko { get; set; }
+        public string Przywitanie { get; set; }
     }
 }

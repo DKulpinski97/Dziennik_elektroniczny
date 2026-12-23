@@ -1,7 +1,9 @@
 ﻿using Dziennik_szkolny.Application.Interfejsy.Role;
 using Dziennik_szkolny.Application.Interfejsy.Uzytkownik;
+using Dziennik_szkolny.Domain;
 using Dziennik_szkolny.Domain.Entities;
 using Dziennik_szkolny.Domain.Komunikaty;
+using Dziennik_szkolny.Domain.Stale;
 using Dziennik_szkolny.ViewModel.Uzytkownik;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -25,6 +27,7 @@ namespace Dziennik_szkolny.Controllers
         }
 
         [HttpGet]
+        [Authorize(Policy = NazwyPolityk.BezSuperAdmin)]
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public async Task<IActionResult> DaneOsobowe()
         {
@@ -32,19 +35,35 @@ namespace Dziennik_szkolny.Controllers
             InformacjeUzytkownik informacjeUzytkownik = await _pobierajUzytkownika.PobierzInformacjeUzytkownikaPoIdLoginu(uzytkownikId);
             List<string> nazwyRol = await _pobierajRole.PobierzNazwyRolSprawdzanegoUzytkownikaAsync(uzytkownikId);
             var uzytkownik = await _pobierajUzytkownika.PobierzUzytkownikaPoIDAsync(uzytkownikId);
-            DaneOsoboweViewModel daneOsoboweViewModel = new DaneOsoboweViewModel
+            try
             {
-                Email = uzytkownik.Email,
-                Imie = informacjeUzytkownik.Imie,
-                Nazwisko = informacjeUzytkownik.Nazwisko,
-                Pesel = informacjeUzytkownik.Pesel,
-                Telefon = informacjeUzytkownik.Telefon,
-                Miasto = informacjeUzytkownik.Miasto,
-                Ulica = informacjeUzytkownik.Ulica,
-                NrMieszkania = informacjeUzytkownik.NrMieszkania,
-                PosiadaneRole = nazwyRol.OrderBy(r => r).ToList()
-            };
-            return View(daneOsoboweViewModel);
+                DaneOsoboweViewModel daneOsoboweViewModel = new DaneOsoboweViewModel
+                {
+                    Email = uzytkownik.Email,
+                    Imie = informacjeUzytkownik.Imie,
+                    Nazwisko = informacjeUzytkownik.Nazwisko,
+                    Pesel = informacjeUzytkownik.Pesel,
+                    Telefon = informacjeUzytkownik.Telefon,
+                    Miasto = informacjeUzytkownik.Miasto,
+                    Ulica = informacjeUzytkownik.Ulica,
+                    NrMieszkania = informacjeUzytkownik.NrMieszkania,
+                    PosiadaneRole = nazwyRol.OrderBy(r => r).ToList()
+                };
+                return View(daneOsoboweViewModel);
+            }
+            catch (NullReferenceException)
+            {
+                TempData["TypWiadomosci"] = "danger";
+                TempData["Wiadomosc"] = "Użytkownik nie ma danych osobowych";
+                return RedirectToAction("Index", "Home");
+            }
+            catch (Exception)
+            {
+                TempData["TypWiadomosci"] = "danger";
+                TempData["Wiadomosc"] = "Problem z serwerem";
+                return RedirectToAction("Index", "Home");
+            }
+
         }
         [HttpGet]
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]

@@ -14,7 +14,7 @@ namespace Dziennik_szkolny.Controllers
     {
         private readonly MapowanieUzytkownika _mapowanieUzytkownika = new MapowanieUzytkownika();
         private readonly IPobierajUzytkownika _pobierajUzytkownika;
-        public HomeController( IPobierajUzytkownika pobierajUzytkownika)
+        public HomeController(IPobierajUzytkownika pobierajUzytkownika)
         {
             _pobierajUzytkownika = pobierajUzytkownika;
         }
@@ -22,13 +22,13 @@ namespace Dziennik_szkolny.Controllers
         {
             PrzywitanieUzytkownikaViewModel przywitanieUzytkownikaViewModel = new PrzywitanieUzytkownikaViewModel();
             var (imie, nazwisko) = await _pobierajUzytkownika.PobierzImieINazwiskoPoIdUzytkownikaAsync(User.FindFirstValue(ClaimTypes.NameIdentifier));
-            if(imie == null || nazwisko == null)
+            if (imie == null || nazwisko == null)
             {
-                przywitanieUzytkownikaViewModel.Imie = "";
-                przywitanieUzytkownikaViewModel.Nazwisko = "";
+                przywitanieUzytkownikaViewModel.Przywitanie = $"Witaj {User.Identity?.Name}";
                 return View(przywitanieUzytkownikaViewModel);
             }
-            przywitanieUzytkownikaViewModel = _mapowanieUzytkownika.MapowanieDanePodstawowe(imie, nazwisko);
+
+            przywitanieUzytkownikaViewModel.Przywitanie = $"Witaj, {imie} {nazwisko}!";
             return View(przywitanieUzytkownikaViewModel);
         }
 

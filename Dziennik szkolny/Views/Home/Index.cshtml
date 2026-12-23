@@ -1,9 +1,11 @@
-﻿@model Dziennik_szkolny.ViewModel.Uzytkownik.PrzywitanieUzytkownikaViewModel
+﻿@using Dziennik_szkolny.Domain.Stale
+@model Dziennik_szkolny.ViewModel.Uzytkownik.PrzywitanieUzytkownikaViewModel
 <partial name="_Komunikat" />
 
 <div class="container mt-5">
     <div class="container mt-4">
-        <h2>Witaj, @Model.Imie @Model.Nazwisko!</h2>
+
+            <h2>@Model.Przywitanie</h2>
     </div>
     <div class="row g-4" style="min-height: 75vh;">
 
@@ -51,7 +53,10 @@
         <div class="col d-flex">
             <div class="border rounded p-4 w-100">
                 <h2 class="text-center">Panel informacji osobistych</h2>
-                @Html.ActionLink("Wyświetl dane osobowe", "DaneOsobowe", "Uzytkownik", null, new { @class = "btn btn-primary w-100 mb-3" })
+                @if (!User.IsInRole(NazwyRoli.SuperAdmin))
+                {
+                    @Html.ActionLink("Wyświetl dane osobowe", "DaneOsobowe", "Uzytkownik", null, new { @class = "btn btn-primary w-100 mb-3" })
+                }
                 @Html.ActionLink("Zmień hasło", "ZmianaWlasnegoHasla", "Uzytkownik", null, new { @class = "btn btn-primary w-100 mb-3" })
             </div>
         </div>

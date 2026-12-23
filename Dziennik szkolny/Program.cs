@@ -39,12 +39,22 @@ builder.Services.Configure<SecurityStampValidatorOptions>(options =>
     options.ValidationInterval = TimeSpan.Zero;
 });
 
+// Blokuje dostęp użytkownikom z rolą SuperAdmin, pozostałym pozwala na dostęp.
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(NazwyPolityk.BezSuperAdmin, policy =>
+    {
+        policy.RequireAssertion(context =>
+            !context.User.IsInRole(NazwyRoli.SuperAdmin));
+    });
+});
+
 // Konfiguracja bazy danych MySQL z włączonym Lazy Loading
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
     options.UseLazyLoadingProxies();
 
-    string connectionString = builder.Configuration
+    var connectionString = builder.Configuration
         .GetConnectionString("DefaultConnection")
         ?? throw new InvalidOperationException("Brak connection stringa DefaultConnection.");
 
