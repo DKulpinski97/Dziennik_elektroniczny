@@ -166,6 +166,7 @@ builder.Services.AddAntiforgery(options =>
 });
 
 var app = builder.Build();
+var logger = app.Services.GetRequiredService<ILogger<Program>>();
 using (var scope = app.Services.CreateScope())
 {
     //Pobieranie appsettings
@@ -192,7 +193,7 @@ using (var scope = app.Services.CreateScope())
     }
     catch (Exception ex)
     {
-        Console.WriteLine($"BŁĄD DANYCH STARTOWYCH: {ex.Message}");
+        logger.LogError(ex, "Błąd danych startowych podczas seedowania.");
         throw;
     }
 }
