@@ -80,6 +80,7 @@ builder.Services.AddIdentity<LoginUzytkownika, IdentityRole>(options =>
 //Generowanie danych startowych
 builder.Services.AddSingleton<DaneStartowe>();
 builder.Services.AddScoped<IDodajDaneStartowe, DodajDaneStartowe>();
+builder.Services.AddScoped<IWalidatorDanychStartowych, WalidatorDanychStartowych>();
 builder.Services.AddScoped<DodajRoleStartowe>();
 builder.Services.AddScoped<DodajLoginyStartowe>();
 builder.Services.AddScoped<PrzypiszRoleStartowe>();
@@ -171,6 +172,7 @@ using (var scope = app.Services.CreateScope())
     var superAdminOptions = scope.ServiceProvider.GetRequiredService<IOptions<SuperAdminOptions>>();
     try
     {
+        var sprawdzenieSeed = scope.ServiceProvider.GetRequiredService<IWalidatorDanychStartowych>();
         var seeder = scope.ServiceProvider.GetRequiredService<IDodajDaneStartowe>();
         var serwis = scope.ServiceProvider.GetRequiredService<IPobierajUzytkownika>();
 
@@ -182,6 +184,7 @@ using (var scope = app.Services.CreateScope())
             }
             else
             {
+                sprawdzenieSeed.WeryfikacjeDanychStartowych();
                 await seeder.DodajDaneStartoweAsync(true, null);
             }
 
