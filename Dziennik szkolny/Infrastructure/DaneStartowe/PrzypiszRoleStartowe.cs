@@ -18,10 +18,10 @@ namespace Dziennik_szkolny.Infrastructure.DaneStartowe
         {
 
             //przypisuje role do użytkownika
-            for (var i = 0; i < _daneStartowe.PrzypisanieRoli.Count; i++)
+            foreach(var przypisanie in _daneStartowe.PrzypisanieRoli)
             {
-                var nazwyRoli = _daneStartowe.PrzypisanieRoli[i];
-                var uzytkownikLogin = _daneStartowe.Loginy[i].Login;
+                var nazwyRoli = przypisanie.Role;
+                var uzytkownikLogin = przypisanie.Login;
 
                 await PrzypiszRoleDoUzytkownika(uzytkownikLogin, nazwyRoli);
             }
@@ -36,7 +36,7 @@ namespace Dziennik_szkolny.Infrastructure.DaneStartowe
 
             if (uzytkownik == null)
             {
-                return;
+                throw new InvalidOperationException($"Nie można przypisać roli. Użytkownik o loginie '{loginUzytkownika}' nie istnieje.");
             }
             foreach (var PojedynczaRola in nazwyRoli)
             {
