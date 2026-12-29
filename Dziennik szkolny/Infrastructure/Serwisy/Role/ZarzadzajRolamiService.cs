@@ -19,8 +19,10 @@ namespace Dziennik_szkolny.Infrastructure.Serwisy.Role
         private readonly IJednostkaPracy _jednostkaPracy;
         private readonly IPobierajRole _pobirajRole;
         private readonly IPobierajUzytkownika _pobierajUzytkownika;
+        private readonly ILogger<ZarzadzajRolamiService> _logger;
         public ZarzadzajRolamiService(RoleManager<IdentityRole> roleManager, Dziennik_szkolny.Infrastructure.DaneStartowe.DaneStartowe daneStartowe,
-            IPobierajUprawnieniaRoli pobierajUprawnieniaRoli, AppDbContext dbContext, IJednostkaPracy jednostkaPracy, IPobierajRole pobirajRole, IPobierajUzytkownika pobierajUzytkownika)
+            IPobierajUprawnieniaRoli pobierajUprawnieniaRoli, AppDbContext dbContext, IJednostkaPracy jednostkaPracy, IPobierajRole pobirajRole, IPobierajUzytkownika pobierajUzytkownika,
+            ILogger<ZarzadzajRolamiService> logger)
         {
             _roleManager = roleManager;
             _daneStartowe = daneStartowe;
@@ -29,6 +31,7 @@ namespace Dziennik_szkolny.Infrastructure.Serwisy.Role
             _jednostkaPracy = jednostkaPracy;
             _pobirajRole = pobirajRole;
             _pobierajUzytkownika = pobierajUzytkownika;
+            _logger = logger;
         }
 
         public async Task<(bool Sukces, string Komunikat)> ZmienNazweRoli(string roleId, string nowaNazwa, string staraNazwa)
@@ -130,16 +133,25 @@ namespace Dziennik_szkolny.Infrastructure.Serwisy.Role
                 await _jednostkaPracy.ZatwierdzAsync();
                 return (true, "Rola dodana pomyślnie.", nazwaNowejRoli);
             }
-            catch
+            catch (Exception ex)
             {
-                await _jednostkaPracy.CofnijAsync();
+                _logger.LogError(ex, "Błąd serwera podczas dodawania roli {NazwaRoli}.", nazwaNowejRoli);
+
+                try
+                {
+                    await _jednostkaPracy.CofnijAsync();
+                }
+                catch (Exception rollbackEx)
+                {
+                    _logger.LogError(rollbackEx, "Błąd serwera podczas wycofywania dodawania roli {NazwaRoli}.", nazwaNowejRoli);
+                }
+
                 return (false, "Wystąpił błąd podczas dodawania roli.", nazwaNowejRoli);
             }
 
         }
         public async Task<(bool Sukces, string Komunikat)> UsunRole(string roleId, string rolaAdminId)
         {
-
             var rola = await _roleManager.FindByIdAsync(roleId);
 
             if (rola == null)
@@ -151,15 +163,19 @@ namespace Dziennik_szkolny.Infrastructure.Serwisy.Role
             {
                 return (false, "Nie można usunąć roli, która jest systemowa.");
             }
+
             if (await _pobierajUprawnieniaRoli.CzyRolaMaPowiazaniaPozaAdminemAsync(roleId, rolaAdminId))
             {
                 return (false, "Nie można usunąć roli, ponieważ jest częścią hierarchii zarządzania.");
             }
+
             if (await _pobierajUzytkownika.SprawdzCzyJestUzytkownikKtoryPosiadaTylkoTaRoleAsync(roleId))
             {
                 return (false, "Nie można usunąć roli, która jest jedyną rolą użytkownika.");
             }
+
             await _jednostkaPracy.RozpocznijTransakcjeAsync();
+
             try
             {
                 var powiazania = await _context.UprawnieniaZarzadzaniaRola.Where(x => x.RolaZarzadzanaId == roleId).ToListAsync();
@@ -178,13 +194,21 @@ namespace Dziennik_szkolny.Infrastructure.Serwisy.Role
                     return (false, "Nie udało się usunąć roli.");
                 }
             }
-            catch
+            catch (Exception ex)
             {
-                await _jednostkaPracy.CofnijAsync();
+                _logger.LogError(ex, "Błąd serwera podczas usuwania roli {RoleId}.", rola.Id);
+
+                try
+                {
+                    await _jednostkaPracy.CofnijAsync();
+                }
+                catch (Exception rollbackEx)
+                {
+                    _logger.LogError(rollbackEx, "Błąd serwera podczas wycofywania usuwania roli {RoleId}.", rola.Id);
+                }
+
                 return (false, "Wystąpił błąd podczas usuwania roli.");
             }
-
-
         }
         public (List<DaneRoli> RoleSystemowe, List<DaneRoli> PozostaleRole) PodzierRoleNaSystemoweIPozostale(ClaimsPrincipal user, List<DaneRoli> wszystkieDostempneRole)
         {

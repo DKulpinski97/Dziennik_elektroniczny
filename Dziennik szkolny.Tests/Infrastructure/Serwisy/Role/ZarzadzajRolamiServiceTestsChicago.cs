@@ -65,7 +65,8 @@ namespace Dziennik_szkolny.Tests.Infrastructure.Serwisy.Role
 
         private ZarzadzajRolamiService UtworzSut(RoleManager<IdentityRole>? roleManager = null)
         {
-            return new ZarzadzajRolamiService( roleManager ?? _roleManager,new DaneStartowe(), _pobierajUprawnienia,_kontekst, _jednostkaPracy , _pobierajRole, _pobierajUzytkownika);
+            return new ZarzadzajRolamiService( roleManager ?? _roleManager,new DaneStartowe(), _pobierajUprawnienia,_kontekst, 
+                _jednostkaPracy , _pobierajRole, _pobierajUzytkownika, NullLogger<ZarzadzajRolamiService>.Instance);
         }
 
         // Udana zmiana nazwy roli

@@ -125,8 +125,16 @@ namespace Dziennik_szkolny.Application.Serwisy.Uzytkownik
             }
             catch (Exception ex)
             {
-                await _jednostkaPracy.CofnijAsync();
                 _logger.LogError(ex, "Błąd podczas dodawania użytkownika {Login}", dodajUzytkownikaViewModel.Login);
+
+                try
+                {
+                    await _jednostkaPracy.CofnijAsync();
+                }
+                catch (Exception rollbackEx)
+                {
+                    _logger.LogError(rollbackEx, "Błąd podczas wycofywania zmian dodaj użytkownika {Login}", dodajUzytkownikaViewModel.Login);
+                }
 
                 return ("Błąd: Nie udało się dodać użytkownika. Błąd systemu, spróbuj ponownie.", false);
             }
@@ -252,8 +260,16 @@ namespace Dziennik_szkolny.Application.Serwisy.Uzytkownik
             }
             catch (Exception ex)
             {
-                await _jednostkaPracy.CofnijAsync();
-                _logger.LogError(ex, "Błąd podczas edycji użytkownika {Login}", edytujUzytkownikaViewModel.Login);
+                _logger.LogError(ex, "Błąd podczas edycji użytkownika {IdUzytkownika}", edytujUzytkownikaViewModel.IdUzytkownika);
+
+                try
+                {
+                    await _jednostkaPracy.CofnijAsync();
+                }
+                catch (Exception rollbackEx)
+                {
+                    _logger.LogError(rollbackEx, "Błąd podczas wycofywania zmian użytkownika {IdUzytkownika}", edytujUzytkownikaViewModel.IdUzytkownika);
+                }
 
                 return ("Błąd: Wystąpił błąd podczas edycji użytkownika.", false);
             }

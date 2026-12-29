@@ -15,12 +15,14 @@ namespace Dziennik_szkolny.Infrastructure.Serwisy.Uzytkownik
         private readonly UserManager<LoginUzytkownika> _userManager;
         private readonly AppDbContext _dbContext;
         private readonly SignInManager<LoginUzytkownika> _signInManager;
+        private readonly ILogger<ZarzadzajUzytkownikemService> _logger;
 
-        public ZarzadzajUzytkownikemService(UserManager<LoginUzytkownika> userManager, AppDbContext dbContext, SignInManager<LoginUzytkownika> signInManager)
+        public ZarzadzajUzytkownikemService(UserManager<LoginUzytkownika> userManager, AppDbContext dbContext, SignInManager<LoginUzytkownika> signInManager, ILogger<ZarzadzajUzytkownikemService> logger)
         {
             _userManager = userManager;
             _dbContext = dbContext;
             _signInManager = signInManager;
+            _logger = logger;
         }
 
         public async Task<bool> DodajUzytkownikaAsync(DodajUzytkownikaViewModel model)
@@ -149,8 +151,9 @@ namespace Dziennik_szkolny.Infrastructure.Serwisy.Uzytkownik
 
                 return (true, "Użytkownik został usunięty.");
             }
-            catch (DbUpdateException)
+            catch (DbUpdateException ex)
             {
+                _logger.LogError(ex, "Błąd podczas usuwania użytkownika o ID {IdUzytkownika}.", idUzytkownika);
                 return (false, "Wystąpił błąd podczas usuwania użytkownika.");
             }
         }

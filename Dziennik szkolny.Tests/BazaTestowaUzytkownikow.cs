@@ -131,7 +131,8 @@ namespace Dziennik_szkolny.Tests
                 new ZarzadzajUzytkownikemService(
                     _userManager,
                     _kontekst,
-                    signInManager),
+                    signInManager,
+                    NullLogger<ZarzadzajUzytkownikemService>.Instance),
                 new PobierajUzytkownikaService(_userManager, _kontekst),
                 new WalidacjaDanychUzytkownika(),
                 new JednostkaPracy(_kontekst),
@@ -142,7 +143,8 @@ namespace Dziennik_szkolny.Tests
             _zarzadzajUzytkownikemService = new ZarzadzajUzytkownikemService(
                 _userManager,
                 _kontekst,
-                signInManager);
+                signInManager,
+                NullLogger<ZarzadzajUzytkownikemService>.Instance);
         }
 
         protected async Task<(ClaimsPrincipal Admin, string IdRoli)>

@@ -89,7 +89,15 @@ namespace Dziennik_szkolny.Infrastructure.DaneStartowe.Serwisy
             }
             catch (Exception ex)
             {
-                await _jednostkaPracy.CofnijAsync();
+                try
+                {
+                    await _jednostkaPracy.CofnijAsync();
+                }
+                catch (Exception rollbackEx)
+                {
+                    throw new InvalidOperationException("Błąd serwera podczas wycofywania danych startowych.", new AggregateException(ex, rollbackEx));
+                }
+
                 throw new InvalidOperationException($"Wystąpił błąd podczas dodawania danych startowych: {ex.Message}", ex);
             }
         }

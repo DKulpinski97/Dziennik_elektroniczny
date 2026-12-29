@@ -2,12 +2,10 @@ using Dziennik_szkolny.Application.Interfejsy;
 using Dziennik_szkolny.Application.Interfejsy.Role;
 using Dziennik_szkolny.Application.Interfejsy.Uzytkownik;
 using Dziennik_szkolny.Domain;
-using Dziennik_szkolny.Infrastructure;
 using Dziennik_szkolny.Infrastructure.DaneStartowe;
-using Dziennik_szkolny.Infrastructure.Serwisy;
 using Dziennik_szkolny.Infrastructure.Serwisy.Role;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
 namespace Dziennik_szkolny.Tests.Infrastructure.Serwisy.Role
@@ -28,7 +26,7 @@ namespace Dziennik_szkolny.Tests.Infrastructure.Serwisy.Role
             var pobierajUzytkownika = new Mock<IPobierajUzytkownika>();
 
             ZarzadzajRolamiService sut = new ZarzadzajRolamiService(mockRoleManager.Object, new DaneStartowe(), mockUprawnien.Object, null,
-                jednostkaPracy.Object, pobierajRole.Object, pobierajUzytkownika.Object);
+                jednostkaPracy.Object, pobierajRole.Object, pobierajUzytkownika.Object, NullLogger<ZarzadzajRolamiService>.Instance);
             // Act
             var wynik = await sut.ZmienNazweRoli("dowolneId", "NowaNazwa", "Stara nazwa");
 
@@ -53,7 +51,7 @@ namespace Dziennik_szkolny.Tests.Infrastructure.Serwisy.Role
             mockRoleManager.Setup(x => x.FindByIdAsync(It.IsAny<string>())).ReturnsAsync(rola);
 
             ZarzadzajRolamiService sut = new ZarzadzajRolamiService(mockRoleManager.Object, new DaneStartowe(), mockUprawnien.Object, null,
-               jednostkaPracy.Object, pobierajRole.Object, pobierajUzytkownika.Object);
+               jednostkaPracy.Object, pobierajRole.Object, pobierajUzytkownika.Object, NullLogger<ZarzadzajRolamiService>.Instance);
 
             // Act
             var wynik = await sut.ZmienNazweRoli("rola1", "NowaNazwa", "Admin");
@@ -78,7 +76,7 @@ namespace Dziennik_szkolny.Tests.Infrastructure.Serwisy.Role
             mockRoleManager.Setup(x => x.FindByIdAsync(It.IsAny<string>())).ReturnsAsync(rola);
 
             ZarzadzajRolamiService sut = new ZarzadzajRolamiService(mockRoleManager.Object, new DaneStartowe(), mockUprawnien.Object, null,
-              jednostkaPracy.Object, pobierajRole.Object, pobierajUzytkownika.Object);
+              jednostkaPracy.Object, pobierajRole.Object, pobierajUzytkownika.Object, NullLogger<ZarzadzajRolamiService>.Instance);
 
 
             // Act
@@ -107,7 +105,7 @@ namespace Dziennik_szkolny.Tests.Infrastructure.Serwisy.Role
 
 
             ZarzadzajRolamiService sut = new ZarzadzajRolamiService(mockRoleManager.Object, new DaneStartowe(), mockUprawnien.Object, null,
-              jednostkaPracy.Object, pobierajRole.Object, pobierajUzytkownika.Object);
+              jednostkaPracy.Object, pobierajRole.Object, pobierajUzytkownika.Object, NullLogger<ZarzadzajRolamiService>.Instance);
 
             // Act
             var wynik = await sut.ZmienNazweRoli("rola1", "NowaNazwa", "StaraNazwa");
@@ -135,7 +133,7 @@ namespace Dziennik_szkolny.Tests.Infrastructure.Serwisy.Role
             mockRoleManager.Setup(z => z.CreateAsync(It.IsAny<IdentityRole>())).ReturnsAsync(IdentityResult.Success);
 
             ZarzadzajRolamiService sut = new ZarzadzajRolamiService(mockRoleManager.Object, new DaneStartowe(), mockUprawnien.Object, null,
-              jednostkaPracy.Object, pobierajRole.Object, pobierajUzytkownika.Object);
+              jednostkaPracy.Object, pobierajRole.Object, pobierajUzytkownika.Object, NullLogger<ZarzadzajRolamiService>.Instance);
 
             // Act
             var wynik = await sut.DodajRole("NazwaRolaNieIstnieje");
@@ -161,7 +159,7 @@ namespace Dziennik_szkolny.Tests.Infrastructure.Serwisy.Role
             mockRoleManager.Setup(z => z.RoleExistsAsync("nazwaRolaIstnieje")).ReturnsAsync(true);
 
             ZarzadzajRolamiService sut = new ZarzadzajRolamiService(mockRoleManager.Object, new DaneStartowe(), mockUprawnien.Object, null,
-              jednostkaPracy.Object, pobierajRole.Object, pobierajUzytkownika.Object);
+              jednostkaPracy.Object, pobierajRole.Object, pobierajUzytkownika.Object, NullLogger<ZarzadzajRolamiService>.Instance);
 
             // Act
             var wynik = await sut.DodajRole("nazwaRolaIstnieje");
@@ -193,7 +191,7 @@ namespace Dziennik_szkolny.Tests.Infrastructure.Serwisy.Role
 
 
             ZarzadzajRolamiService sut = new ZarzadzajRolamiService(mockRoleManager.Object, new DaneStartowe(), mockUprawnien.Object, null,
-              jednostkaPracy.Object, pobierajRole.Object, pobierajUzytkownika.Object);
+              jednostkaPracy.Object, pobierajRole.Object, pobierajUzytkownika.Object, NullLogger<ZarzadzajRolamiService>.Instance);
 
             // Act
             var wynik = await sut.UsunRole("dowolneId", "adminId");
@@ -222,7 +220,7 @@ namespace Dziennik_szkolny.Tests.Infrastructure.Serwisy.Role
             var mockUprawnien = new Mock<IPobierajUprawnieniaRoli>();
 
             ZarzadzajRolamiService sut = new ZarzadzajRolamiService(mockRoleManager.Object, new DaneStartowe(), mockUprawnien.Object, null,
-              jednostkaPracy.Object, pobierajRole.Object, pobierajUzytkownika.Object);
+              jednostkaPracy.Object, pobierajRole.Object, pobierajUzytkownika.Object, NullLogger<ZarzadzajRolamiService>.Instance);
 
             // Act
             var wynik = await sut.UsunRole("IdPozaSystemem", "adminId");
@@ -258,7 +256,7 @@ namespace Dziennik_szkolny.Tests.Infrastructure.Serwisy.Role
             var pobierajUzytkownika = new Mock<IPobierajUzytkownika>();
 
             ZarzadzajRolamiService sut = new ZarzadzajRolamiService(mockRoleManager.Object, new DaneStartowe(), mockUprawnien.Object, null,
-               jednostkaPracy.Object, pobierajRole.Object, pobierajUzytkownika.Object);
+               jednostkaPracy.Object, pobierajRole.Object, pobierajUzytkownika.Object, NullLogger<ZarzadzajRolamiService>.Instance);
 
             // Act
             var wynik = await sut.UsunRole("IdRoliSystemowej", "adminId");
@@ -291,7 +289,7 @@ namespace Dziennik_szkolny.Tests.Infrastructure.Serwisy.Role
             mockRoleManager.Setup(z => z.RoleExistsAsync(It.IsAny<string>())).ReturnsAsync(true);
 
             ZarzadzajRolamiService zarzadzajRolami = new ZarzadzajRolamiService(mockRoleManager.Object, new DaneStartowe(), null, null,
-            jednostkaPracy.Object, pobierajRole.Object, pobierajUzytkownika.Object);
+            jednostkaPracy.Object, pobierajRole.Object, pobierajUzytkownika.Object, NullLogger<ZarzadzajRolamiService>.Instance);
 
 
             // Act
@@ -322,7 +320,7 @@ namespace Dziennik_szkolny.Tests.Infrastructure.Serwisy.Role
             mockRoleManager.Setup(z => z.RoleExistsAsync(It.IsAny<string>())).ReturnsAsync(true);
 
             ZarzadzajRolamiService zarzadzajRolami = new ZarzadzajRolamiService(mockRoleManager.Object, new DaneStartowe(), null, null,
-            jednostkaPracy.Object, pobierajRole.Object, pobierajUzytkownika.Object);
+            jednostkaPracy.Object, pobierajRole.Object, pobierajUzytkownika.Object, NullLogger<ZarzadzajRolamiService>.Instance);
 
 
             // Act
@@ -356,7 +354,7 @@ namespace Dziennik_szkolny.Tests.Infrastructure.Serwisy.Role
             pobierajUzytkownika.Setup(z => z.SprawdzCzyJestUzytkownikKtoryPosiadaTylkoTaRoleAsync(rola.Id)).ReturnsAsync(true);
 
             ZarzadzajRolamiService zarzadzajRolami = new ZarzadzajRolamiService(mockRoleManager.Object, new DaneStartowe(), mockPobierzUprawnienia.Object, null,
-            jednostkaPracy.Object, pobierajRole.Object, pobierajUzytkownika.Object);
+            jednostkaPracy.Object, pobierajRole.Object, pobierajUzytkownika.Object, NullLogger<ZarzadzajRolamiService>.Instance);
 
 
             // Act
@@ -395,7 +393,7 @@ namespace Dziennik_szkolny.Tests.Infrastructure.Serwisy.Role
             mockRoleManager.Setup(z => z.RoleExistsAsync(It.IsAny<string>())).ReturnsAsync(true);
 
             ZarzadzajRolamiService zarzadzajRolami = new ZarzadzajRolamiService(mockRoleManager.Object, new DaneStartowe(), null, null,
-            jednostkaPracy.Object, pobierajRole.Object, pobierajUzytkownika.Object);
+            jednostkaPracy.Object, pobierajRole.Object, pobierajUzytkownika.Object, NullLogger<ZarzadzajRolamiService>.Instance);
 
 
             // Act
